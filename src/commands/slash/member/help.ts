@@ -1,7 +1,6 @@
 import { SlashCommandBuilder, EmbedBuilder, APIEmbedField } from "discord.js";
 import { SlashCommand } from "../../../utils/types";
-import { config } from "../../../config";
-import { Utils, colorANSI } from "../../../utils/Utils";
+import { loggerBot, colorANSI } from "../../../utils/Utils";
 
 export = {
   data: new SlashCommandBuilder()
@@ -12,7 +11,23 @@ export = {
         .setName("command")
         .setDescription("Nama command yang ingin dicari")
         .setRequired(false)
+        .setAutocomplete(true)
     ),
+  autocomplete: async (interaction, client) => {
+    const commandsArray = Array.from(client.slashCommands.values()).filter(
+      (cmd) => cmd.data.name !== "help"
+    );
+    if (!interaction.memberPermissions?.has("Administrator")) {
+      commandsArray.filter((cmd) => cmd.category === "member");
+    }
+
+    await interaction.respond(
+      commandsArray.map((cmd) => {
+        return { name: cmd.data.name, value: cmd.data.name };
+      })
+    );
+    return;
+  },
   execute: async (interaction, client) => {
     const commandName = interaction.options.getString("command");
 
@@ -129,7 +144,7 @@ export = {
       ],
     });
 
-    Utils.log(
+    loggerBot(
       `Executed command: ${interaction.commandName} by ${interaction.user.tag}`,
       false,
       colorANSI.FG_BRIGHT_WHITE

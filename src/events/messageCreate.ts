@@ -1,6 +1,11 @@
-import { ChannelType, Client, Message } from "discord.js";
+import { ChannelType, Message } from "discord.js";
 import { config } from "../config";
-import { Utils, colorANSI } from "../utils/Utils";
+import {
+  colorANSI,
+  createErrorEmbed,
+  loggerBot,
+  parseArgs,
+} from "../utils/Utils";
 import { CustomClient } from "../utils/types";
 
 export default (client: CustomClient): void => {
@@ -15,13 +20,13 @@ export default (client: CustomClient): void => {
         if (message.content.startsWith(command.name)) {
           command
             .execute(message, message.content.split(" "), client)
-            .then(() => Utils.log(`Executed trigger command: ${command.name}`));
+            .then(() => loggerBot(`Executed trigger command: ${command.name}`));
           return;
         }
       });
     }
 
-    const args = Utils.parseArgs(message.content);
+    const args = parseArgs(message.content);
     const commandName = args.shift()?.toLowerCase();
     if (!commandName) return;
 
@@ -35,7 +40,7 @@ export default (client: CustomClient): void => {
         const dmCommand = client.dmCommands.get(commandName);
         if (!dmCommand) return;
         await dmCommand.execute(message, args, client);
-        Utils.log(`Executed dm command: ${commandName}`);
+        loggerBot(`Executed dm command: ${commandName}`);
         return;
       }
       const command = client.commands.get(commandName);
@@ -44,7 +49,7 @@ export default (client: CustomClient): void => {
         if (!message.member.permissions.has(command.requiredPermissions))
           return message.reply({
             embeds: [
-              Utils.createErrorEmbed({
+              createErrorEmbed({
                 message:
                   "You don't have the required permissions to use this command!",
                 code: "PERMISSIONS_ERROR",
@@ -54,14 +59,14 @@ export default (client: CustomClient): void => {
           });
       }
       await command.execute(message, args, client);
-      Utils.log(
+      loggerBot(
         `Executed command: ${commandName}`,
         false,
         colorANSI.FG_BRIGHT_WHITE
       );
     } catch (error) {
-      Utils.log(`Error executing message command: ${error}`, true);
-      const errorEmbed = Utils.createErrorEmbed({
+      loggerBot(`Error executing message command: ${error}`, true);
+      const errorEmbed = createErrorEmbed({
         message: "There was an error executing this command!",
         code: "COMMAND_ERROR",
         status: 500,

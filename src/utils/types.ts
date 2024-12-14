@@ -1,4 +1,5 @@
 import {
+  AutocompleteInteraction,
   ChatInputCommandInteraction,
   Client,
   Collection,
@@ -24,11 +25,15 @@ export interface CustomClient extends Client {
 
 export interface SlashCommand {
   data: SlashCommandBuilder;
+  autocomplete?: (
+    interaction: AutocompleteInteraction,
+    client: CustomClient
+  ) => Promise<void>;
   execute: (
     interaction: ChatInputCommandInteraction,
     client: CustomClient
   ) => Promise<void | any>;
-  category: "admin" | "member";
+  category?: "admin" | "member";
 }
 
 export interface MessageCommand extends CommandOptions {

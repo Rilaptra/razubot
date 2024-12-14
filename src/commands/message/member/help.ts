@@ -21,7 +21,7 @@ export = {
           ],
         });
       }
-
+      const g = await message.reply("c");
       return message.reply({
         embeds: [
           {

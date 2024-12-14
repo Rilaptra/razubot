@@ -16,7 +16,7 @@ import {
   SlashCommand,
   TriggerCommand,
 } from "./utils/types";
-import { Utils } from "./utils/Utils";
+import { loggerBot } from "./utils/Utils";
 
 dotenv.config();
 
@@ -60,7 +60,7 @@ for (const folder of slashCommandFolders) {
   }
 }
 const rest = new REST({ version: "9" }).setToken(process.env.DISCORD_TOKEN!);
-Utils.log("Started refreshing application (/) commands.");
+loggerBot("Started refreshing application (/) commands.");
 rest
   .put(
     Routes.applicationGuildCommands(
@@ -71,9 +71,9 @@ rest
       body: client.slashCommands.map((command) => command.data.toJSON()),
     }
   )
-  .then(() => Utils.log("Successfully registered application commands."))
+  .then(() => loggerBot("Successfully registered application commands."))
   .catch((err) =>
-    Utils.log(`Error registering application commands: ${err}`, true)
+    loggerBot(`Error registering application commands: ${err}`, true)
   );
 
 // Load message commands
@@ -117,14 +117,18 @@ for (const folder of dmCommandFolders) {
 
 // Connect to MongoDB
 mongoose
-  .connect(process.env.MONGODB_URI!)
-  .then(() => Utils.log("Connected to MongoDB"))
-  .catch((error) => Utils.log(`MongoDB connection error: ${error}`, true));
+  .connect(process.env.MONGODB_URI!, { dbName: "discordbot" })
+  .then(() => {
+    const db = mongoose.connection;
+    db.collection("reminders");
+    loggerBot("Connected to MongoDB");
+  })
+  .catch((error) => loggerBot(`MongoDB connection error: ${error}`, true));
 
 process.stdout.write("\u001B[2J\u001B[3J\u001B[1;1H");
 
 // Login to Discord
 client
   .login(process.env.DISCORD_TOKEN)
-  .then(() => Utils.log("Bot is starting up..."))
-  .catch((error) => Utils.log(`Login error: ${error}`, true));
+  .then(() => loggerBot("Bot is starting up..."))
+  .catch((error) => loggerBot(`Login error: ${error}`, true));
