@@ -126,5 +126,27 @@ export default (client: CustomClient): void => {
         });
       }
     }
+
+    // Button Interactions
+    else if (interaction.isButton()) {
+      const button = client.buttonComponents.get(
+        interaction.customId.includes(":")
+          ? interaction.customId.split(":")[0]
+          : interaction.customId
+      );
+
+      if (!button)
+        return loggerBot(`Button not found: ${interaction.customId}`, true);
+      try {
+        await button.execute(interaction, client);
+      } catch (error) {
+        loggerBot(`Error executing button: ${error}`, true);
+        replyEmbed(interaction, {
+          title: "Error",
+          description: "There was an error executing this button!",
+          type: "error",
+        });
+      }
+    }
   });
 };

@@ -15,6 +15,7 @@ import {
   APIEmbed,
   APIEmbedImage,
   APIEmbedAuthor,
+  MessageEditOptions,
 } from "discord.js";
 import { config } from "../config";
 
@@ -120,6 +121,7 @@ interface ReplyEmbedOptions {
   url?: string;
   image?: APIEmbedImage;
   author?: APIEmbedAuthor;
+  editReply?: boolean;
 }
 export async function replyEmbed(
   interaction: Message | BaseInteraction,
@@ -136,6 +138,7 @@ export async function replyEmbed(
     thumbnail,
     footer,
     url,
+    editReply,
   }: ReplyEmbedOptions
 ): Promise<Message | InteractionResponse | void> {
   if (onlySend && followUp) {
@@ -194,6 +197,14 @@ export async function replyEmbed(
     return await interaction.followUp({
       embeds: [embed],
       ephemeral: true,
+    });
+  } else if (
+    editReply &&
+    isReplyInteraction(interaction) &&
+    interaction.replied
+  ) {
+    return await interaction.editReply({
+      embeds: [embed],
     });
   } else if (isReplyInteraction(interaction)) {
     return await interaction.reply({ embeds: [embed] });

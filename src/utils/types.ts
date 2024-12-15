@@ -1,5 +1,7 @@
 import {
   AutocompleteInteraction,
+  ButtonBuilder,
+  ButtonInteraction,
   CacheType,
   ChatInputCommandInteraction,
   Client,
@@ -27,15 +29,16 @@ export interface CustomClient extends Client {
   commands: Collection<string, MessageCommand>;
   triggers: Collection<string, TriggerCommand>;
   dmCommands: Collection<string, MessageCommand>;
+  buttonComponents: Collection<string, ButtonComponent>;
 }
 
-export interface MessageCommand extends CommandOptions {
+export type MessageCommand = CommandOptions & {
   execute: (
     message: Message<true>,
     args: string[],
     client: CustomClient
   ) => Promise<void | any>;
-}
+};
 
 export interface DMCommand extends CommandOptions {
   execute: (
@@ -82,6 +85,14 @@ export interface ContextMessageCommand extends ContextCommand {
 export interface ContextUserCommand extends ContextCommand {
   execute: (
     Interaction: UserContextMenuCommandInteraction<CacheType>,
+    client: CustomClient
+  ) => Promise<void>;
+}
+
+export interface ButtonComponent {
+  customId: string;
+  execute: (
+    interaction: ButtonInteraction,
     client: CustomClient
   ) => Promise<void>;
 }

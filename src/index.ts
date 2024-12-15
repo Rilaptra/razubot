@@ -1,4 +1,5 @@
 import {
+  ButtonComponentData,
   Client,
   Collection,
   GatewayIntentBits,
@@ -10,7 +11,7 @@ import * as dotenv from "dotenv";
 import * as path from "path";
 import * as fs from "fs";
 import {
-  ContextCommand,
+  ButtonComponent,
   ContextMessageCommand,
   ContextUserCommand,
   CustomClient,
@@ -36,6 +37,7 @@ client.contextCommands = new Collection();
 client.commands = new Collection();
 client.triggers = new Collection();
 client.dmCommands = new Collection();
+client.buttonComponents = new Collection();
 
 // Load events
 const eventsPath = path.join(__dirname, "events");
@@ -141,6 +143,22 @@ for (const folder of dmCommandFolders) {
     const command =
       require(`./commands/dm/${folder}/${file}`) as MessageCommand;
     client.dmCommands.set(command.name, command);
+  }
+}
+
+// Load components
+const componentsPath = path.join(__dirname, "components");
+const componentFolders = fs.readdirSync(componentsPath);
+for (const folder of componentFolders) {
+  const componentFiles = fs
+    .readdirSync(`${componentsPath}/${folder}`)
+    .filter((file) => file.endsWith(".ts"));
+  for (const file of componentFiles) {
+    if (folder === "buttons") {
+      const component =
+        require(`./components/${folder}/${file}`) as ButtonComponent;
+      client.buttonComponents.set(component.customId, component);
+    }
   }
 }
 
