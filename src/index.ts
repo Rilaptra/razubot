@@ -5,7 +5,6 @@ import {
   REST,
   Routes,
 } from "discord.js";
-import { config } from "./config";
 import mongoose from "mongoose";
 import * as dotenv from "dotenv";
 import * as path from "path";
@@ -16,7 +15,7 @@ import {
   SlashCommand,
   TriggerCommand,
 } from "./utils/types";
-import { loggerBot } from "./utils/Utils";
+import { colorANSI, loggerBot } from "./utils/Utils";
 
 dotenv.config();
 
@@ -125,7 +124,37 @@ mongoose
   })
   .catch((error) => loggerBot(`MongoDB connection error: ${error}`, true));
 
-process.stdout.write("\u001B[2J\u001B[3J\u001B[1;1H");
+// Start API server
+import * as express from "express";
+const app = express();
+const port = process.env.API_PORT || 3000;
+app.get("/", (req, res) => {
+  res.send("API server is running!");
+});
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Origin, X-Requested-With, Content-Type, Accept, Authorization"
+  );
+  next();
+});
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use("/api", (req, res, next) => {
+  req.client = client;
+  next();
+});
+fs.readdirSync(path.join(__dirname, "api")).forEach((route) => {
+  app.use(`/api/${route}`, require(`./api/${route}/${route}.ts`).default);
+});
+app.listen(port, () => {
+  loggerBot(
+    `API server is running on port ${port}`,
+    false,
+    colorANSI.FG_BRIGHT_CYAN
+  );
+});
 
 // Login to Discord
 client

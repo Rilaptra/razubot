@@ -58,16 +58,18 @@ export default (client: any): void => {
         const end = process.hrtime.bigint();
         const timeNeeded = (end - start) / BigInt(1000000);
         loggerBot(
-          `Executed slash command: ${toColorANSI(colorANSI.FG_BRIGHT_YELLOW)}${
-            command.data.name
-          }${toColorANSI(colorANSI.FG_BRIGHT_GREEN)} in ${timeNeeded}ms`,
+          `Executed autocomplete command: ${toColorANSI(
+            colorANSI.FG_BRIGHT_YELLOW
+          )}${command.data.name}${toColorANSI(
+            colorANSI.FG_BRIGHT_WHITE
+          )} in ${timeNeeded}ms`,
           false,
-          colorANSI.FG_BRIGHT_GREEN
+          colorANSI.FG_BRIGHT_WHITE
         );
       } catch (error) {
-        loggerBot(`Error executing slash command: ${error}`, true);
+        loggerBot(`Error executing autocomplete command: ${error}`, true);
         const errorEmbed = createErrorEmbed({
-          message: "There was an error executing this command!",
+          message: "There was an error executing this autocomplete command!",
           code: "COMMAND_ERROR",
           status: 500,
         });
