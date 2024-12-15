@@ -18,11 +18,6 @@ This repository contains the code for a Discord bot built using TypeScript and t
 - Error handling and logging
 - MongoDB integration for data storage
 
-## Commands
-
-- `help`: Displays a list of available commands
-- `p`: Add role buyer to the tagged user and ask them to give +rep to the owner (requires ADMINISTRATOR permission)
-
 ## Setup
 
 1. Clone the repository using `git clone https://github.com/Rilaptra/razubot.git`

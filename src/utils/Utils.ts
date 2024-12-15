@@ -1,12 +1,21 @@
 import {
-  EmbedBuilder,
-  Colors,
   Message,
-  ChatInputCommandInteraction,
   APIEmbedField,
   APIEmbedFooter,
+  BaseInteraction,
+  EmbedFooterOptions,
+  EmbedField,
+  APIEmbedThumbnail,
+  CacheType,
+  CommandInteraction,
+  ButtonInteraction,
+  ModalSubmitInteraction,
+  AutocompleteInteraction,
+  InteractionResponse,
+  APIEmbed,
+  APIEmbedImage,
+  APIEmbedAuthor,
 } from "discord.js";
-import { ErrorResponse } from "./types";
 import { config } from "../config";
 
 export function formatDate(date: Date): string {
@@ -17,14 +26,6 @@ export function formatDate(date: Date): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-export function createErrorEmbed(error: ErrorResponse): EmbedBuilder {
-  return new EmbedBuilder()
-    .setColor(Colors.Red)
-    .setTitle("Error")
-    .setDescription(error.message)
-    .setFooter({ text: `Error Code: ${error.code}` });
 }
 
 export function parseArgs(content: string): string[] {
@@ -85,22 +86,50 @@ export function loggerBot(
   );
 }
 
+// Helper function to check if an interaction is a CommandInteraction or ButtonInteraction
+function isFollowUpInteraction(
+  interaction: BaseInteraction<CacheType>
+): interaction is CommandInteraction | ButtonInteraction {
+  return interaction.isCommand() || interaction.isButton();
+}
+function isReplyInteraction(
+  interaction: BaseInteraction<CacheType>
+): interaction is
+  | CommandInteraction
+  | ButtonInteraction
+  | ModalSubmitInteraction {
+  return (
+    interaction.isCommand() ||
+    interaction.isButton() ||
+    interaction.isModalSubmit()
+  );
+}
+
+type EmbedType = "success" | "error" | undefined;
+type FooterType = "user" | "client" | APIEmbedFooter | undefined;
 interface ReplyEmbedOptions {
   title: string;
   description?: string;
-  type?: "success" | "error";
-  fields?: APIEmbedField[];
-  thumbnail?: { url: string };
-  footer?: APIEmbedFooter | "client" | "user";
-  url?: string;
+  followUp?: boolean;
+  onlySend?: boolean;
   color?: number;
+  type?: EmbedType;
+  fields?: APIEmbedField[];
+  thumbnail?: APIEmbedThumbnail;
+  footer?: FooterType;
+  url?: string;
+  image?: APIEmbedImage;
+  author?: APIEmbedAuthor;
 }
-
 export async function replyEmbed(
-  interaction: Message | ChatInputCommandInteraction,
+  interaction: Message | BaseInteraction,
   {
     title,
     description,
+    image,
+    author,
+    followUp,
+    onlySend,
     color,
     type,
     fields,
@@ -108,39 +137,69 @@ export async function replyEmbed(
     footer,
     url,
   }: ReplyEmbedOptions
-) {
-  const embed = {
+): Promise<Message | InteractionResponse | void> {
+  if (onlySend && followUp) {
+    throw new Error("Cannot use both onlySend and followUp");
+  }
+
+  const embedColor =
+    color ??
+    (type === "success" ? 0x00ff00 : type === "error" ? 0xff0000 : 0x0099ff);
+
+  let embedFooter: APIEmbedFooter | undefined;
+
+  if (footer === "user") {
+    embedFooter = {
+      text:
+        interaction instanceof Message
+          ? interaction.author.username
+          : `Requested by ${interaction.user.tag}`,
+      icon_url:
+        interaction instanceof Message
+          ? interaction.author.displayAvatarURL()
+          : interaction.user.displayAvatarURL(),
+    };
+  } else if (footer === "client") {
+    embedFooter = {
+      text: interaction.client.user?.username || "",
+      icon_url: interaction.client.user?.displayAvatarURL(),
+    };
+  } else {
+    embedFooter = footer;
+  }
+
+  const embedThumbnail =
+    thumbnail ??
+    (type === "error"
+      ? { url: config.media.images.error }
+      : { url: config.media.images.success });
+
+  const embed: APIEmbed = {
     title,
     description,
-    color: color ?? (type === "success" ? 0x00ff00 : 0xff0000),
-    footer:
-      footer === "user"
-        ? interaction instanceof ChatInputCommandInteraction
-          ? {
-              text: `Requested by ${interaction.user.tag}`,
-              icon_url: interaction.user.displayAvatarURL(),
-            }
-          : {
-              text: interaction.author.username,
-              icon_url: interaction.author.displayAvatarURL(),
-            }
-        : footer === "client"
-        ? {
-            text: interaction.client.user?.username || "",
-            icon_url: interaction.client.user?.displayAvatarURL(),
-          }
-        : footer,
-    thumbnail:
-      thumbnail ??
-      (type === "error"
-        ? { url: config.media.images.error }
-        : { url: config.media.images.success }),
+    color: embedColor,
+    footer: embedFooter,
+    thumbnail: embedThumbnail,
     fields,
     timestamp: new Date().toISOString(),
     url,
+    image,
+    author,
   };
-
-  return await interaction.reply({ embeds: [embed] });
+  if (onlySend && interaction.channel && "send" in interaction.channel) {
+    return interaction.channel.send({ embeds: [embed] });
+  } else if (interaction instanceof Message) {
+    return await interaction.reply({ embeds: [embed] });
+  } else if (followUp && isFollowUpInteraction(interaction)) {
+    return await interaction.followUp({
+      embeds: [embed],
+      ephemeral: true,
+    });
+  } else if (isReplyInteraction(interaction)) {
+    return await interaction.reply({ embeds: [embed] });
+  } else {
+    throw new Error("Interaction does not have a reply function");
+  }
 }
 
 export enum colorANSI {

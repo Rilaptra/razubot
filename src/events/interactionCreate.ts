@@ -1,14 +1,16 @@
 import { GuildTextBasedChannel, Interaction } from "discord.js";
+import { colorANSI, loggerBot, replyEmbed, toColorANSI } from "../utils/Utils";
 import {
-  colorANSI,
-  createErrorEmbed,
-  loggerBot,
-  toColorANSI,
-} from "../utils/Utils";
-import { SlashCommand } from "../utils/types";
+  ContextMessageCommand,
+  ContextUserCommand,
+  CustomClient,
+  SlashCommand,
+} from "../utils/types";
+import { config } from "../config";
 
-export default (client: any): void => {
+export default (client: CustomClient): void => {
   client.on("interactionCreate", async (interaction: Interaction) => {
+    // Slash Commands
     if (interaction.isChatInputCommand()) {
       const command = client.slashCommands.get(interaction.commandName);
 
@@ -18,22 +20,26 @@ export default (client: any): void => {
         await command.execute(interaction, client);
       } catch (error) {
         loggerBot(`Error executing slash command: ${error}`, true);
-        const errorEmbed = createErrorEmbed({
-          message: "There was an error executing this command!",
-          code: "COMMAND_ERROR",
-          status: 500,
-        });
 
         if (interaction.replied || interaction.deferred) {
-          await interaction.followUp({ embeds: [errorEmbed], ephemeral: true });
+          await replyEmbed(interaction, {
+            title: "Error",
+            description: "There was an error executing this command!",
+            type: "error",
+            followUp: true,
+          });
         } else {
-          await interaction.reply({ embeds: [errorEmbed], ephemeral: true });
+          await replyEmbed(interaction, {
+            title: "Error",
+            description: "There was an error executing this command!",
+            type: "error",
+          });
         }
       }
-    } else if (interaction.isAutocomplete()) {
-      const command: SlashCommand = client.slashCommands.get(
-        interaction.commandName
-      );
+    }
+    // Autocomplete
+    else if (interaction.isAutocomplete()) {
+      const command = client.slashCommands.get(interaction.commandName);
 
       if (!command) return;
       if (!command.autocomplete) {
@@ -41,14 +47,11 @@ export default (client: any): void => {
           `Autocomplete command not found: ${interaction.commandName}`,
           true
         );
-        return (interaction.channel as GuildTextBasedChannel).send({
-          embeds: [
-            createErrorEmbed({
-              code: "COMMAND_ERROR",
-              message: "Autocomplete function not found!",
-              status: 500,
-            }),
-          ],
+        return replyEmbed(interaction, {
+          title: "Error",
+          description: "Autocomplete command not found!",
+          type: "error",
+          onlySend: true,
         });
       }
 
@@ -68,14 +71,58 @@ export default (client: any): void => {
         );
       } catch (error) {
         loggerBot(`Error executing autocomplete command: ${error}`, true);
-        const errorEmbed = createErrorEmbed({
-          message: "There was an error executing this autocomplete command!",
-          code: "COMMAND_ERROR",
-          status: 500,
+        await replyEmbed(interaction, {
+          title: "Error",
+          description: "There was an error executing this command!",
+          type: "error",
+          onlySend: true,
         });
+      }
+    }
 
-        (interaction.channel as GuildTextBasedChannel).send({
-          embeds: [errorEmbed],
+    // Context Menu Commands
+    else if (interaction.isContextMenuCommand()) {
+      try {
+        if (interaction.isUserContextMenuCommand()) {
+          const command = client.contextCommands
+            .filter((cmd) => cmd.category === "user")
+            .find(
+              (cmd) => cmd.data.name === interaction.commandName
+            ) as ContextUserCommand;
+          if (!command)
+            return loggerBot(
+              `Context menu command not found: ${interaction.commandName}`,
+              true
+            );
+          command.execute(interaction, client);
+        } else if (interaction.isMessageContextMenuCommand()) {
+          const command = client.contextCommands
+            .filter((cmd) => cmd.category === "message")
+            .find(
+              (cmd) => cmd.data.name === interaction.commandName
+            ) as ContextMessageCommand;
+          if (!command)
+            return loggerBot(
+              `Context menu command not found: ${interaction.commandName}`,
+              true
+            );
+          command.execute(interaction, client);
+        }
+      } catch (error) {
+        loggerBot(`Error executing context menu command: ${error}`, true);
+        return (interaction.channel as GuildTextBasedChannel).send({
+          embeds: [
+            {
+              title: "Error",
+              description:
+                "There was an error executing this context menu command!",
+              color: 0xff0000,
+              thumbnail: {
+                url: config.media.images.error,
+              },
+              timestamp: new Date().toISOString(),
+            },
+          ],
         });
       }
     }

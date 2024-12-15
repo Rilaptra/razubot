@@ -10,6 +10,9 @@ import * as dotenv from "dotenv";
 import * as path from "path";
 import * as fs from "fs";
 import {
+  ContextCommand,
+  ContextMessageCommand,
+  ContextUserCommand,
   CustomClient,
   MessageCommand,
   SlashCommand,
@@ -29,6 +32,7 @@ const client: CustomClient = new Client({
 }) as CustomClient;
 
 client.slashCommands = new Collection();
+client.contextCommands = new Collection();
 client.commands = new Collection();
 client.triggers = new Collection();
 client.dmCommands = new Collection();
@@ -58,6 +62,29 @@ for (const folder of slashCommandFolders) {
     client.slashCommands.set(command.data.name, command);
   }
 }
+
+// Load context commands
+const contextCommandsPath = path.join(__dirname, "commands", "context");
+const contextCommandCategory = fs.readdirSync(contextCommandsPath);
+for (const category of contextCommandCategory) {
+  const commandFolders = fs.readdirSync(`${contextCommandsPath}/${category}`);
+  for (const folder of commandFolders) {
+    const commandFiles = fs.readdirSync(
+      `${contextCommandsPath}/${category}/${folder}`
+    );
+    for (const file of commandFiles) {
+      const command =
+        require(`./commands/context/${category}/${folder}/${file}`) as
+          | ContextMessageCommand
+          | ContextUserCommand;
+
+      command.category = category == "message" ? "message" : "user";
+      command.isAdmin = folder == "admin" ? true : false;
+      client.contextCommands.set(command.data.name, command);
+    }
+  }
+}
+
 const rest = new REST({ version: "9" }).setToken(process.env.DISCORD_TOKEN!);
 loggerBot("Started refreshing application (/) commands.");
 rest
@@ -67,7 +94,10 @@ rest
       process.env.GUILD_ID!
     ),
     {
-      body: client.slashCommands.map((command) => command.data.toJSON()),
+      body: [
+        ...client.slashCommands.map((command) => command.data.toJSON()),
+        ...client.contextCommands.map((command) => command.data.toJSON()),
+      ],
     }
   )
   .then(() => loggerBot("Successfully registered application commands."))

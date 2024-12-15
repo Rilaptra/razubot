@@ -1,11 +1,16 @@
 import {
   AutocompleteInteraction,
+  CacheType,
   ChatInputCommandInteraction,
   Client,
   Collection,
+  ContextMenuCommandBuilder,
+  Interaction,
   Message,
+  MessageContextMenuCommandInteraction,
   PermissionResolvable,
   SlashCommandBuilder,
+  UserContextMenuCommandInteraction,
 } from "discord.js";
 
 export interface CommandOptions {
@@ -18,22 +23,10 @@ export interface CommandOptions {
 
 export interface CustomClient extends Client {
   slashCommands: Collection<string, SlashCommand>;
+  contextCommands: Collection<string, ContextCommand>;
   commands: Collection<string, MessageCommand>;
   triggers: Collection<string, TriggerCommand>;
   dmCommands: Collection<string, MessageCommand>;
-}
-
-export interface SlashCommand {
-  data: SlashCommandBuilder;
-  autocomplete?: (
-    interaction: AutocompleteInteraction,
-    client: CustomClient
-  ) => Promise<void>;
-  execute: (
-    interaction: ChatInputCommandInteraction,
-    client: CustomClient
-  ) => Promise<void | any>;
-  category?: "admin" | "member";
 }
 
 export interface MessageCommand extends CommandOptions {
@@ -61,8 +54,34 @@ export interface TriggerCommand {
   ) => Promise<void | any>;
 }
 
-export interface ErrorResponse {
-  message: string;
-  code: string;
-  status: number;
+export interface SlashCommand {
+  data: SlashCommandBuilder;
+  autocomplete?: (
+    interaction: AutocompleteInteraction,
+    client: CustomClient
+  ) => Promise<void>;
+  execute: (
+    interaction: ChatInputCommandInteraction,
+    client: CustomClient
+  ) => Promise<void>;
+  category?: "admin" | "member";
+}
+
+export interface ContextCommand {
+  data: ContextMenuCommandBuilder;
+  category?: "message" | "user";
+  isAdmin: boolean;
+}
+export interface ContextMessageCommand extends ContextCommand {
+  execute: (
+    interaction: MessageContextMenuCommandInteraction<CacheType>,
+    client: CustomClient
+  ) => Promise<void>;
+}
+
+export interface ContextUserCommand extends ContextCommand {
+  execute: (
+    Interaction: UserContextMenuCommandInteraction<CacheType>,
+    client: CustomClient
+  ) => Promise<void>;
 }
