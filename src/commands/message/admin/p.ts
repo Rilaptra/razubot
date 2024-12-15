@@ -1,6 +1,6 @@
-import { ChannelType, GuildTextBasedChannel } from "discord.js";
-import { Utils } from "../../../utils/Utils";
+import { GuildTextBasedChannel } from "discord.js";
 import { MessageCommand } from "../../../utils/types";
+import { createErrorEmbed } from "../../../utils/Utils";
 
 export = {
   name: "p",
@@ -18,7 +18,7 @@ export = {
     if (!user)
       return message.reply({
         embeds: [
-          Utils.createErrorEmbed({
+          createErrorEmbed({
             message: "Please tag a user or provide their ID",
             code: "INVALID_ARGUMENT",
             status: 400,

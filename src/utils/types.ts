@@ -38,7 +38,15 @@ export interface SlashCommand {
 
 export interface MessageCommand extends CommandOptions {
   execute: (
-    message: Message,
+    message: Message<true>,
+    args: string[],
+    client: CustomClient
+  ) => Promise<void | any>;
+}
+
+export interface DMCommand extends CommandOptions {
+  execute: (
+    message: Message<false>,
     args: string[],
     client: CustomClient
   ) => Promise<void | any>;

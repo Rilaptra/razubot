@@ -2,6 +2,7 @@ import { SlashCommandBuilder } from "discord.js";
 import { SlashCommand } from "../../../utils/types";
 import Reminder from "../../../database/models/Reminder";
 import { replyEmbed } from "../../../utils/Utils";
+import { config } from "../../../config";
 
 export = {
   data: new SlashCommandBuilder()
@@ -30,7 +31,9 @@ export = {
         inline: true,
       })),
       footer: "user",
-      thumbnail: "https://cdn-icons-png.flaticon.com/512/1792/1792931.png",
+      thumbnail: {
+        url: config.media.images.reminder,
+      },
     });
   },
 } as SlashCommand;

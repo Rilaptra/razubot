@@ -1,6 +1,6 @@
 import { ChannelType, GuildTextBasedChannel } from "discord.js";
-import { Utils } from "../../../utils/Utils";
 import { MessageCommand } from "../../../utils/types";
+import { createErrorEmbed } from "../../../utils/Utils";
 
 export = {
   name: "purge",
@@ -11,7 +11,7 @@ export = {
     if (isNaN(amount) || amount <= 0)
       return message.reply({
         embeds: [
-          Utils.createErrorEmbed({
+          createErrorEmbed({
             message: "Harap masukkan jumlah pesan yang valid",
             code: "INVALID_ARGUMENT",
             status: 400,
@@ -23,7 +23,7 @@ export = {
     if (channel.type !== ChannelType.GuildText)
       return message.reply({
         embeds: [
-          Utils.createErrorEmbed({
+          createErrorEmbed({
             message: "Perintah ini hanya dapat digunakan di channel teks",
             code: "INVALID_CHANNEL",
             status: 400,
@@ -38,7 +38,7 @@ export = {
     } catch (error) {
       message.reply({
         embeds: [
-          Utils.createErrorEmbed({
+          createErrorEmbed({
             message: "Gagal menghapus pesan",
             code: "ERROR_PURGE",
             status: 500,

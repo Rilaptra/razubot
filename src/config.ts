@@ -14,6 +14,7 @@ export const config = {
       success: "https://cdn-icons-png.flaticon.com/512/7518/7518748.png",
       loading: "https://cdn-icons-png.flaticon.com/512/4767/4767155.png",
       profile: "https://cdn-icons-png.flaticon.com/512/1601/1601145.png",
+      commandList: "https://cdn-icons-png.flaticon.com/512/5220/5220369.png",
     },
   },
 } as const;

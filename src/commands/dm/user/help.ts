@@ -1,4 +1,4 @@
-import { MessageCommand } from "../../../utils/types";
+import { DMCommand } from "../../../utils/types";
 
 export = {
   name: "help",
@@ -7,4 +7,4 @@ export = {
   execute: async (message, args, client) => {
     require("./../../message/member/help").execute(message, args, client);
   },
-} as MessageCommand;
+} as DMCommand;

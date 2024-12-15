@@ -4,8 +4,10 @@ import {
   Message,
   ChatInputCommandInteraction,
   APIEmbedField,
+  APIEmbedFooter,
 } from "discord.js";
 import { ErrorResponse } from "./types";
+import { config } from "../config";
 
 export function formatDate(date: Date): string {
   return date.toLocaleDateString("en-US", {
@@ -23,10 +25,6 @@ export function createErrorEmbed(error: ErrorResponse): EmbedBuilder {
     .setTitle("Error")
     .setDescription(error.message)
     .setFooter({ text: `Error Code: ${error.code}` });
-}
-
-export function createSuccessEmbed(message: string): EmbedBuilder {
-  return new EmbedBuilder().setColor(Colors.Green).setDescription(message);
 }
 
 export function parseArgs(content: string): string[] {
@@ -86,48 +84,63 @@ export function loggerBot(
     )}`
   );
 }
+
 interface ReplyEmbedOptions {
   title: string;
   description?: string;
   type?: "success" | "error";
   fields?: APIEmbedField[];
-  thumbnail?: string;
-  footer?: "client" | "user";
+  thumbnail?: { url: string };
+  footer?: APIEmbedFooter | "client" | "user";
   url?: string;
+  color?: number;
 }
 
 export async function replyEmbed(
-  base: Message | ChatInputCommandInteraction,
-  options: ReplyEmbedOptions
+  interaction: Message | ChatInputCommandInteraction,
+  {
+    title,
+    description,
+    color,
+    type,
+    fields,
+    thumbnail,
+    footer,
+    url,
+  }: ReplyEmbedOptions
 ) {
-  base.reply({
-    embeds: [
-      {
-        title: options.title,
-        description: options.description,
-        color: options.type === "success" ? 0x00ff00 : 0xff0000,
-        footer:
-          options.footer === "user"
-            ? base instanceof ChatInputCommandInteraction
-              ? {
-                  text: `Requested by ${base.user.tag}`,
-                  icon_url: base.user.displayAvatarURL(),
-                }
-              : {
-                  text: base.author.username,
-                  icon_url: base.author.displayAvatarURL(),
-                }
-            : {
-                text: base.client.user?.username || "",
-                icon_url: base.client.user?.displayAvatarURL(),
-              },
-        thumbnail: options.thumbnail ? { url: options.thumbnail } : undefined,
-        fields: options.fields,
-        timestamp: new Date().toISOString(),
-        url: options.url,
-      },
-    ],
-  });
+  const embed = {
+    title,
+    description,
+    color: color ?? (type === "success" ? 0x00ff00 : 0xff0000),
+    footer:
+      footer === "user"
+        ? interaction instanceof ChatInputCommandInteraction
+          ? {
+              text: `Requested by ${interaction.user.tag}`,
+              icon_url: interaction.user.displayAvatarURL(),
+            }
+          : {
+              text: interaction.author.username,
+              icon_url: interaction.author.displayAvatarURL(),
+            }
+        : footer === "client"
+        ? {
+            text: interaction.client.user?.username || "",
+            icon_url: interaction.client.user?.displayAvatarURL(),
+          }
+        : footer,
+    thumbnail:
+      thumbnail ??
+      (type === "error"
+        ? { url: config.media.images.error }
+        : { url: config.media.images.success }),
+    fields,
+    timestamp: new Date().toISOString(),
+    url,
+  };
+
+  return await interaction.reply({ embeds: [embed] });
 }
 
 export enum colorANSI {

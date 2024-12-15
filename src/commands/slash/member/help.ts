@@ -1,6 +1,7 @@
 import { SlashCommandBuilder, EmbedBuilder, APIEmbedField } from "discord.js";
 import { SlashCommand } from "../../../utils/types";
-import { loggerBot, colorANSI } from "../../../utils/Utils";
+import { loggerBot, colorANSI, replyEmbed } from "../../../utils/Utils";
+import { config } from "../../../config";
 
 export = {
   data: new SlashCommandBuilder()
@@ -45,33 +46,43 @@ export = {
           ephemeral: true,
         });
       }
-
-      return interaction.reply({
-        embeds: [
+      return replyEmbed(interaction, {
+        title: `🎉✨ Command Information: ${commandName} ✨🎉`,
+        description: "Here's the detailed information you requested! 📜🔍",
+        fields: [
           {
-            title: `📚 Command Information ${commandName}`,
-            fields: [
-              {
-                name: "Usage",
-                value: `\`/${command.data.name} ${command.data.options
-                  .map((option) => {
-                    const optionJson = option.toJSON();
-                    if (optionJson.required) {
-                      return `<${optionJson.name}>`;
-                    }
-                    return `[${optionJson.name}](optional)`;
-                  })
-                  .join(" ")}\``,
-              },
-              {
-                name: "Description",
-                value: command.data.description,
-              },
-            ],
-            timestamp: new Date().toISOString(),
-            color: 0x00ffff,
+            name: "🔧 Usage",
+            value: `\`/${command.data.name} ${command.data.options
+              .map((option) => {
+                const optionJson = option.toJSON();
+                if (optionJson.required) {
+                  return `<${optionJson.name}>`;
+                }
+                return `[${optionJson.name}](optional)`;
+              })
+              .join(" ")}\``,
+            inline: true,
+          },
+          {
+            name: "📝 Description",
+            value: `${command.data.description} 🚀`,
+            inline: true,
+          },
+          {
+            name: "🎈 Fun Fact",
+            value:
+              "Did you know? Using commands can make you feel like a wizard! 🧙‍♂️✨",
+            inline: false,
           },
         ],
+        footer: {
+          text: "Have a great day! 🌟",
+          icon_url: client.user?.displayAvatarURL(),
+        },
+        color: 0x00ffff,
+        thumbnail: {
+          url: config.media.images.commandList,
+        },
       });
     }
 
@@ -84,12 +95,12 @@ export = {
     );
     if (adminCommands.length > 0) {
       fields.push({
-        name: "Admin Commands",
-        value: "***These commands are only available to admins***",
+        name: "👮‍♂️ Admin Commands",
+        value: "***This command is only available to admins*** 🤫",
       });
       fields.push(
         ...adminCommands.map((command: SlashCommand) => ({
-          name: `/${command.data.name}`,
+          name: `/${command.data.name} 🔥`,
           value: `- Usage: \`/${command.data.name}\` ${command.data.options
             .map((option) => {
               const optionJson = option.toJSON();
@@ -98,7 +109,7 @@ export = {
               }
               return `[${optionJson.name}](optional)`;
             })
-            .join(" ")}\n - ***${command.data.description}***`,
+            .join(" ")}\n - ***${command.data.description}*** 💬`,
         }))
       );
     }
@@ -108,12 +119,12 @@ export = {
     );
     if (memberCommands.length > 0) {
       fields.push({
-        name: "Member Commands",
-        value: "***These commands are available for all members***",
+        name: "👥 Member Commands",
+        value: "***These command is available for all members*** 🎉",
       });
       fields.push(
         ...memberCommands.map((command: SlashCommand) => ({
-          name: `/${command.data.name}`,
+          name: `/${command.data.name} 💻`,
           value: `- Usage: \`/${command.data.name} ${command.data.options
             .map((option) => {
               const optionJson = option.toJSON();
@@ -122,26 +133,24 @@ export = {
               }
               return `[${optionJson.name}](optional)`;
             })
-            .join(" ")} \`\n - ***${command.data.description}***`,
+            .join(" ")} \`\n - ***${command.data.description}*** 🤔`,
           inline: true,
         }))
       );
     }
 
-    await interaction.reply({
-      embeds: [
-        {
-          title: "📚 Command List",
-          description: "Here are all available commands:",
-          fields,
-          timestamp: new Date().toISOString(),
-          color: 0x00ffff,
-          footer: {
-            text: `Requested by ${interaction.user.username}`,
-            icon_url: interaction.user.displayAvatarURL(),
-          },
-        },
-      ],
+    await replyEmbed(interaction, {
+      title: "📚 Command List",
+      description: "Here are all available commands: 🎉",
+      fields,
+      color: 0x00ffff,
+      footer: {
+        text: `Requested by ${interaction.user.username} 👋`,
+        icon_url: interaction.user.displayAvatarURL(),
+      },
+      thumbnail: {
+        url: config.media.images.commandList,
+      },
     });
 
     loggerBot(
