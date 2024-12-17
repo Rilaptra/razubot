@@ -148,5 +148,29 @@ export default (client: CustomClient): void => {
         });
       }
     }
+
+    // Select Menu Interaction
+    else if (interaction.isStringSelectMenu()) {
+      const selectMenu = client.selectMenuComponents.get(
+        interaction.customId.includes(":")
+          ? interaction.customId.split(":")[0]
+          : interaction.customId
+      );
+      if (!selectMenu)
+        return loggerBot(
+          `Select menu not found: ${interaction.customId}`,
+          true
+        );
+      try {
+        await selectMenu.execute(interaction, client);
+      } catch (error) {
+        loggerBot(`Error executing select menu: ${error}`, true);
+        replyEmbed(interaction, {
+          title: "Error",
+          description: "There was an error executing this select menu!",
+          type: "error",
+        });
+      }
+    }
   });
 };

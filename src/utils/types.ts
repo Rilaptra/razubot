@@ -12,6 +12,7 @@ import {
   MessageContextMenuCommandInteraction,
   PermissionResolvable,
   SlashCommandBuilder,
+  StringSelectMenuInteraction,
   UserContextMenuCommandInteraction,
 } from "discord.js";
 
@@ -30,6 +31,7 @@ export interface CustomClient extends Client {
   triggers: Collection<string, TriggerCommand>;
   dmCommands: Collection<string, MessageCommand>;
   buttonComponents: Collection<string, ButtonComponent>;
+  selectMenuComponents: Collection<string, SelectMenuComponent>;
 }
 
 export type MessageCommand = CommandOptions & {
@@ -93,6 +95,14 @@ export interface ButtonComponent {
   customId: string;
   execute: (
     interaction: ButtonInteraction,
+    client: CustomClient
+  ) => Promise<void>;
+}
+
+export interface SelectMenuComponent {
+  customId: string;
+  execute: (
+    interaction: StringSelectMenuInteraction,
     client: CustomClient
   ) => Promise<void>;
 }

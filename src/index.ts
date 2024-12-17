@@ -16,6 +16,7 @@ import {
   ContextUserCommand,
   CustomClient,
   MessageCommand,
+  SelectMenuComponent,
   SlashCommand,
   TriggerCommand,
 } from "./utils/types";
@@ -38,6 +39,7 @@ client.commands = new Collection();
 client.triggers = new Collection();
 client.dmCommands = new Collection();
 client.buttonComponents = new Collection();
+client.selectMenuComponents = new Collection();
 
 // Load events
 const eventsPath = path.join(__dirname, "events");
@@ -153,11 +155,23 @@ for (const folder of componentFolders) {
   const componentFiles = fs
     .readdirSync(`${componentsPath}/${folder}`)
     .filter((file) => file.endsWith(".ts"));
+
   for (const file of componentFiles) {
-    if (folder === "buttons") {
-      const component =
-        require(`./components/${folder}/${file}`) as ButtonComponent;
-      client.buttonComponents.set(component.customId, component);
+    switch (folder) {
+      case "buttons":
+        const button =
+          require(`./components/${folder}/${file}`) as ButtonComponent;
+        client.buttonComponents.set(button.customId, button);
+        break;
+
+      case "selectMenus":
+        const selectMenu =
+          require(`./components/${folder}/${file}`) as SelectMenuComponent;
+        client.selectMenuComponents.set(selectMenu.customId, selectMenu);
+        break;
+
+      default:
+        break;
     }
   }
 }
