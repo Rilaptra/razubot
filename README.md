@@ -135,9 +135,11 @@ This bot is built with modern and powerful technologies:
     Replace the placeholders with your actual values.
 
 4.  **Compile TypeScript:**
+
     ```bash
     npx tsc
     ```
+
 5.  **Run the Bot:**
 
     ```bash
