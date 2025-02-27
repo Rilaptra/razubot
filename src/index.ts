@@ -1,25 +1,20 @@
-import {
-  ButtonComponentData,
-  Client,
-  Collection,
-  GatewayIntentBits,
-  REST,
-  Routes,
-} from "discord.js";
-import mongoose from "mongoose";
+import { Client, Collection, GatewayIntentBits } from "discord.js";
 import * as dotenv from "dotenv";
-import * as path from "path";
-import * as fs from "fs";
 import {
   ButtonComponent,
-  ContextMessageCommand,
-  ContextUserCommand,
   CustomClient,
   MessageCommand,
   SelectMenuComponent,
   SlashCommand,
   TriggerCommand,
 } from "./utils/types";
+import { loadCommands } from "./functions/loadCommands";
+import { loadComponents } from "./functions/loadComponents";
+import { loadEvents } from "./functions/loadEvents";
+import { setupRest } from "./functions/setupRest";
+import { connectMongoDB } from "./functions/connectMongoDB";
+import { startApiServer } from "./functions/startApiServer";
+import { loadContextCommands } from "./functions/loadContextCommands";
 import { colorANSI, loggerBot } from "./utils/Utils";
 
 dotenv.config();
@@ -42,184 +37,54 @@ client.buttonComponents = new Collection();
 client.selectMenuComponents = new Collection();
 
 // Load events
-const eventsPath = path.join(__dirname, "events");
-const eventFiles = fs
-  .readdirSync(eventsPath)
-  .filter((file) => file.endsWith(".ts"));
-
-for (const file of eventFiles) {
-  const event = require(`./events/${file}`).default;
-  event(client);
-}
+loadEvents(client);
 
 // Load slash commands
-const slashCommandsPath = path.join(__dirname, "commands", "slash");
-const slashCommandFolders = fs.readdirSync(slashCommandsPath);
-for (const folder of slashCommandFolders) {
-  const commandFiles = fs
-    .readdirSync(`${slashCommandsPath}/${folder}`)
-    .filter((file) => file.endsWith(".ts"));
-  for (const file of commandFiles) {
-    const command =
-      require(`./commands/slash/${folder}/${file}`) as SlashCommand;
-    command.category = folder == "admin" ? "admin" : "member";
-    client.slashCommands.set(command.data.name, command);
-  }
-}
+const slashCommandsPath = "./src/commands/slash";
+loadCommands<SlashCommand>(slashCommandsPath, client.slashCommands, "member");
 
 // Load context commands
-const contextCommandsPath = path.join(__dirname, "commands", "context");
-const contextCommandCategory = fs.readdirSync(contextCommandsPath);
-for (const category of contextCommandCategory) {
-  const commandFolders = fs.readdirSync(`${contextCommandsPath}/${category}`);
-  for (const folder of commandFolders) {
-    const commandFiles = fs.readdirSync(
-      `${contextCommandsPath}/${category}/${folder}`
-    );
-    for (const file of commandFiles) {
-      const command =
-        require(`./commands/context/${category}/${folder}/${file}`) as
-          | ContextMessageCommand
-          | ContextUserCommand;
-
-      command.category = category == "message" ? "message" : "user";
-      command.isAdmin = folder == "admin" ? true : false;
-      client.contextCommands.set(command.data.name, command);
-    }
-  }
-}
-
-const rest = new REST({ version: "9" }).setToken(process.env.DISCORD_TOKEN!);
-loggerBot("Started refreshing application (/) commands.");
-rest
-  .put(
-    Routes.applicationGuildCommands(
-      process.env.CLIENT_ID!,
-      process.env.GUILD_ID!
-    ),
-    {
-      body: [
-        ...client.slashCommands.map((command) => command.data.toJSON()),
-        ...client.contextCommands.map((command) => command.data.toJSON()),
-      ],
-    }
-  )
-  .then(() => loggerBot("Successfully registered application commands."))
-  .catch((err) =>
-    loggerBot(`Error registering application commands: ${err}`, true)
-  );
+const contextCommandsPath = "./src/commands/context";
+loadContextCommands(contextCommandsPath, client.contextCommands);
 
 // Load message commands
-const messageCommandsPath = path.join(__dirname, "commands", "message");
-const messageCommandFolders = fs.readdirSync(messageCommandsPath);
-for (const folder of messageCommandFolders) {
-  const commandFiles = fs.readdirSync(`${messageCommandsPath}/${folder}`);
-  for (const file of commandFiles) {
-    const command =
-      require(`./commands/message/${folder}/${file}`) as MessageCommand;
-    command.category = folder == "admin" ? "admin" : "member";
-    command.requiredPermissions =
-      folder == "admin" ? "Administrator" : undefined;
-    client.commands.set(command.name, command);
-  }
-}
+const messageCommandsPath = "./src/commands/message";
+loadCommands<MessageCommand>(messageCommandsPath, client.commands, "member");
 
 // Load trigger commands
-const triggerCommandsPath = path.join(__dirname, "commands", "trigger");
-const triggerCommandFolders = fs.readdirSync(triggerCommandsPath);
-for (const folder of triggerCommandFolders) {
-  const commandFiles = fs.readdirSync(`${triggerCommandsPath}/${folder}`);
-  for (const file of commandFiles) {
-    const command =
-      require(`./commands/trigger/${folder}/${file}`) as TriggerCommand;
-    client.triggers.set(command.name, command);
-  }
-}
+const triggerCommandsPath = "./src/commands/trigger";
+loadCommands<TriggerCommand>(triggerCommandsPath, client.triggers);
 
 // Load dm commands
-const dmCommandsPath = path.join(__dirname, "commands", "dm");
-const dmCommandFolders = fs.readdirSync(dmCommandsPath);
-for (const folder of dmCommandFolders) {
-  const commandFiles = fs.readdirSync(`${dmCommandsPath}/${folder}`);
-  for (const file of commandFiles) {
-    const command =
-      require(`./commands/dm/${folder}/${file}`) as MessageCommand;
-    client.dmCommands.set(command.name, command);
-  }
-}
+const dmCommandsPath = "./src/commands/dm";
+loadCommands<MessageCommand>(dmCommandsPath, client.dmCommands);
 
 // Load components
-const componentsPath = path.join(__dirname, "components");
-const componentFolders = fs.readdirSync(componentsPath);
-for (const folder of componentFolders) {
-  const componentFiles = fs
-    .readdirSync(`${componentsPath}/${folder}`)
-    .filter((file) => file.endsWith(".ts"));
+const componentsPath = "./src/components";
+loadComponents<ButtonComponent>(
+  componentsPath,
+  client.buttonComponents,
+  "buttons"
+);
+loadComponents<SelectMenuComponent>(
+  componentsPath,
+  client.selectMenuComponents,
+  "selectMenus"
+);
 
-  for (const file of componentFiles) {
-    switch (folder) {
-      case "buttons":
-        const button =
-          require(`./components/${folder}/${file}`) as ButtonComponent;
-        client.buttonComponents.set(button.customId, button);
-        break;
+setupRest(
+  client,
+  process.env.DISCORD_TOKEN!,
+  process.env.CLIENT_ID!,
+  process.env.GUILD_ID!
+);
 
-      case "selectMenus":
-        const selectMenu =
-          require(`./components/${folder}/${file}`) as SelectMenuComponent;
-        client.selectMenuComponents.set(selectMenu.customId, selectMenu);
-        break;
+connectMongoDB(process.env.MONGODB_URI!);
 
-      default:
-        break;
-    }
-  }
-}
-
-// Connect to MongoDB
-mongoose
-  .connect(process.env.MONGODB_URI!, { dbName: "discordbot" })
-  .then(() => {
-    const db = mongoose.connection;
-    db.collection("reminders");
-    loggerBot("Connected to MongoDB");
-  })
-  .catch((error) => loggerBot(`MongoDB connection error: ${error}`, true));
-
-// Start API server
-import * as express from "express";
-const app = express();
-const port = process.env.API_PORT || 3000;
-app.get("/", (req, res) => {
-  res.send("API server is running!");
-});
-app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header(
-    "Access-Control-Allow-Headers",
-    "Origin, X-Requested-With, Content-Type, Accept, Authorization"
-  );
-  next();
-});
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use("/api", (req, res, next) => {
-  req.client = client;
-  next();
-});
-fs.readdirSync(path.join(__dirname, "api")).forEach((route) => {
-  app.use(`/api/${route}`, require(`./api/${route}/${route}.ts`).default);
-});
-app.listen(port, () => {
-  loggerBot(
-    `API server is running on port ${port}`,
-    false,
-    colorANSI.FG_BRIGHT_CYAN
-  );
-});
+startApiServer(client, process.env.API_PORT || 3000);
 
 // Login to Discord
 client
   .login(process.env.DISCORD_TOKEN)
-  .then(() => loggerBot("Bot is starting up..."))
-  .catch((error) => loggerBot(`Login error: ${error}`, true));
+  .then(() => loggerBot("Bot starting up...", false, colorANSI.FG_BRIGHT_GREEN))
+  .catch((error) => console.error(`Login error: ${error}`));

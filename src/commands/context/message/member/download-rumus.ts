@@ -3,7 +3,6 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ContextMenuCommandBuilder,
-  GuildTextBasedChannel,
 } from "discord.js";
 import { ContextMessageCommand } from "../../../../utils/types";
 import { replyEmbed } from "../../../../utils/Utils";
