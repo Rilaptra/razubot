@@ -16,7 +16,7 @@ export function serverStatistic(guild: Guild) {
     visitor: "👀 • ⟩ Visitor: %d",
     member: "👤 • ⟩ Member: %d",
     bot: "🤖 • ⟩ Bot: %d",
-    rdp: "CPU: %d% | RAM: %d MB",
+    rdp: "CPU: %d% | RAM: %d / 13.9 GB",
   };
 
   const role = {
@@ -36,6 +36,7 @@ export function serverStatistic(guild: Guild) {
       hour: "2-digit",
       minute: "2-digit",
     })} ⟩ • [ ${new Date().toLocaleDateString("en-GB")} ]`,
+    rdp: getRDPInfo(),
   };
 
   getChannel(guild, channelId.buyer)?.setName(
@@ -50,21 +51,44 @@ export function serverStatistic(guild: Guild) {
   getChannel(guild, channelId.bot)?.setName(
     template.bot.replace("%d", data.bot.toString())
   );
-  // getChannel(guild, channelId.rdp)?.setName(
-
-  // )
-  getChannel(guild, channelId.date)?.setName(data.date);
-  loggerBot(
-    `Updated server statistic: ${JSON.stringify(data, null, 2)}`,
-    false,
-    colorANSI.FG_BRIGHT_CYAN
+  getChannel(guild, channelId.rdp)?.setName(
+    template.rdp
+      .replace("%d", data.rdp.cpu.toFixed(0).toString())
+      .replace("%d", (data.rdp.ram / 1024).toFixed(2).toString())
   );
+  getChannel(guild, channelId.date)?.setName(data.date);
 }
 
 function getChannel(guild: Guild, channelId: string) {
   return guild.channels.cache.get(channelId);
 }
 
-function getRDPInfo() {
-  // get cpu usage int percentage and ram usage in MB
+function getRDPInfo(): { cpu: number; ram: number } {
+  // get cpu usage in percentage and ram usage in MB
+  // using powershell
+
+  try {
+    // Import the child_process module to execute PowerShell commands
+    const { execSync } = require("child_process");
+
+    // PowerShell command to get CPU usage percentage
+    const cpuCommand = `powershell "Get-Counter '\\Processor(_Total)\\% Processor Time' | Select-Object -ExpandProperty CounterSamples | Select-Object -ExpandProperty CookedValue"`;
+    const cpuUsage = parseFloat(execSync(cpuCommand).toString().trim());
+
+    // PowerShell command to get RAM usage in MB
+    const ramCommand = `powershell "(Get-Counter '\\Memory\\Committed Bytes').CounterSamples.CookedValue / 1MB"`;
+    const ramUsage = parseFloat(execSync(ramCommand).toString().trim());
+
+    return {
+      cpu: cpuUsage,
+      ram: ramUsage,
+    };
+  } catch (error) {
+    console.error("Error retrieving system information:", error);
+    // Return default values in case of error
+    return {
+      cpu: -1,
+      ram: -1,
+    };
+  }
 }

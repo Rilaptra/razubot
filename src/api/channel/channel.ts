@@ -1,4 +1,3 @@
-import { Embed, EmbedBuilder } from "discord.js";
 import { Router } from "express";
 import { loggerBot } from "../../utils/Utils";
 

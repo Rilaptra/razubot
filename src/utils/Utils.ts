@@ -87,27 +87,9 @@ export function loggerBot(
   );
 }
 
-// Helper function to check if an interaction is a CommandInteraction or ButtonInteraction
-function isFollowUpInteraction(
-  interaction: BaseInteraction<CacheType>
-): interaction is CommandInteraction | ButtonInteraction {
-  return interaction.isCommand() || interaction.isButton();
-}
-function isReplyInteraction(
-  interaction: BaseInteraction<CacheType>
-): interaction is
-  | CommandInteraction
-  | ButtonInteraction
-  | ModalSubmitInteraction {
-  return (
-    interaction.isCommand() ||
-    interaction.isButton() ||
-    interaction.isModalSubmit()
-  );
-}
-
 type EmbedType = "success" | "error" | undefined;
 type FooterType = "user" | "client" | APIEmbedFooter | undefined;
+
 interface ReplyEmbedOptions {
   title: string;
   description?: string;
@@ -123,94 +105,213 @@ interface ReplyEmbedOptions {
   author?: APIEmbedAuthor;
   editReply?: boolean;
 }
+
+/**
+ * Reply to a Discord interaction with a formatted embed message.
+ *
+ * This function handles multiple interaction types and provides different reply strategies
+ * based on the provided options.
+ *
+ * @param baseType - The interaction or message to reply to
+ * @param options - Configuration options for the embed reply
+ * @param options.title - The title of the embed
+ * @param options.description - The main content of the embed
+ * @param options.image - Image to display in the embed
+ * @param options.author - Author information for the embed
+ * @param options.fields - Array of field objects to include in the embed
+ * @param options.thumbnail - Thumbnail image for the embed (defaults based on type)
+ * @param options.footer - Footer configuration: "user" (shows requester info), "client" (shows bot info), or custom footer object
+ * @param options.url - URL for the embed title to link to
+ * @param options.color - Custom color for the embed (overrides type-based colors)
+ * @param options.type - Predefined type ("success" = green, "error" = red, default = blue)
+ * @param options.followUp - When true, sends as a follow-up message (only for applicable interactions)
+ * @param options.editReply - When true, edits the original reply instead of sending a new one
+ * @param options.onlySend - When true, sends a message to the channel without replying to the interaction
+ *
+ * @returns Promise resolving to the sent message, interaction response, or void
+ * @throws Error if incompatible options are provided or if interaction doesn't support reply
+ */
 export async function replyEmbed(
-  interaction: Message | BaseInteraction,
-  {
+  baseType: Message | BaseInteraction,
+  options: ReplyEmbedOptions
+): Promise<Message | InteractionResponse | void> {
+  const {
     title,
     description,
     image,
     author,
-    followUp,
-    onlySend,
+    followUp = false,
+    onlySend = false,
     color,
     type,
     fields,
     thumbnail,
     footer,
     url,
-    editReply,
-  }: ReplyEmbedOptions
-): Promise<Message | InteractionResponse | void> {
+    editReply = false,
+  } = options;
+
+  // Validate options
   if (onlySend && followUp) {
-    throw new Error("Cannot use both onlySend and followUp");
+    throw new Error(
+      "Cannot use both onlySend and followUp options simultaneously"
+    );
   }
 
-  const embedColor =
-    color ??
-    (type === "success" ? 0x00ff00 : type === "error" ? 0xff0000 : 0x0099ff);
-
-  let embedFooter: APIEmbedFooter | undefined;
-
-  if (footer === "user") {
-    embedFooter = {
-      text:
-        interaction instanceof Message
-          ? interaction.author.username
-          : `Requested by ${interaction.user.tag}`,
-      icon_url:
-        interaction instanceof Message
-          ? interaction.author.displayAvatarURL()
-          : interaction.user.displayAvatarURL(),
-    };
-  } else if (footer === "client") {
-    embedFooter = {
-      text: interaction.client.user?.username || "",
-      icon_url: interaction.client.user?.displayAvatarURL(),
-    };
-  } else {
-    embedFooter = footer;
-  }
-
-  const embedThumbnail =
-    thumbnail ??
-    (type === "error"
-      ? { url: config.media.images.error }
-      : { url: config.media.images.success });
-
+  // Build embed object
   const embed: APIEmbed = {
     title,
     description,
-    color: embedColor,
-    footer: embedFooter,
-    thumbnail: embedThumbnail,
+    color: getEmbedColor(color, type),
+    footer: getFooterConfig(baseType, footer),
+    thumbnail: thumbnail ?? getDefaultThumbnail(type),
     fields,
     timestamp: new Date().toISOString(),
     url,
     image,
     author,
   };
-  if (onlySend && interaction.channel && "send" in interaction.channel) {
-    return interaction.channel.send({ embeds: [embed] });
-  } else if (interaction instanceof Message) {
-    return await interaction.reply({ embeds: [embed] });
-  } else if (followUp && isFollowUpInteraction(interaction)) {
-    return await interaction.followUp({
-      embeds: [embed],
-      ephemeral: true,
-    });
-  } else if (
-    editReply &&
-    isReplyInteraction(interaction) &&
-    interaction.replied
-  ) {
-    return await interaction.editReply({
-      embeds: [embed],
-    });
-  } else if (isReplyInteraction(interaction)) {
-    return await interaction.reply({ embeds: [embed] });
-  } else {
-    throw new Error("Interaction does not have a reply function");
+
+  // Handle different interaction types and reply strategies
+  try {
+    if (onlySend && baseType.channel && "send" in baseType.channel) {
+      return baseType.channel.send({ embeds: [embed] });
+    }
+
+    if (baseType instanceof Message) {
+      return await baseType.reply({ embeds: [embed] });
+    }
+
+    if (followUp && isFollowUpInteraction(baseType)) {
+      return await baseType.followUp({
+        embeds: [embed],
+        ephemeral: true,
+      });
+    }
+
+    if (editReply && isReplyInteraction(baseType) && baseType.replied) {
+      return await baseType.editReply({
+        embeds: [embed],
+      });
+    }
+
+    if (isReplyInteraction(baseType)) {
+      return await baseType.reply({ embeds: [embed] });
+    }
+
+    throw new Error("Interaction does not support reply functionality");
+  } catch (error) {
+    console.error("Failed to send embed reply:", error);
+    throw error;
   }
+}
+
+/**
+ * Determines the color to use for the embed based on provided color or type
+ *
+ * @param color - Optional custom color override
+ * @param type - Optional preset type that determines color
+ * @returns Number representing the color in hexadecimal
+ */
+function getEmbedColor(color?: number, type?: string): number {
+  if (color !== undefined) return color;
+
+  switch (type) {
+    case "success":
+      return 0x00ff00; // Green
+    case "error":
+      return 0xff0000; // Red
+    default:
+      return 0x0099ff; // Blue (default)
+  }
+}
+
+/**
+ * Creates appropriate footer configuration based on options
+ *
+ * @param interaction - The interaction object
+ * @param footer - Footer option ("user", "client", or custom footer)
+ * @returns Footer configuration object or undefined
+ */
+function getFooterConfig(
+  interaction: Message | BaseInteraction,
+  footer?: "user" | "client" | APIEmbedFooter
+): APIEmbedFooter | undefined {
+  if (footer === "user") {
+    const username =
+      interaction instanceof Message
+        ? interaction.author.username
+        : `Requested by ${interaction.user.tag}`;
+
+    const avatarURL =
+      interaction instanceof Message
+        ? interaction.author.displayAvatarURL()
+        : interaction.user.displayAvatarURL();
+
+    return {
+      text: username,
+      icon_url: avatarURL,
+    };
+  }
+
+  if (footer === "client") {
+    return {
+      text: interaction.client.user?.username || "",
+      icon_url: interaction.client.user?.displayAvatarURL(),
+    };
+  }
+
+  return footer;
+}
+
+/**
+ * Gets the default thumbnail based on message type
+ *
+ * @param type - The type of message ("error", "success", or other)
+ * @returns Thumbnail configuration object
+ */
+function getDefaultThumbnail(type?: string): { url: string } | undefined {
+  if (type === "error") {
+    return { url: config.media.images.error };
+  }
+
+  if (type === "success") {
+    return { url: config.media.images.success };
+  }
+
+  return undefined;
+}
+
+/**
+ * Type guard to check if an interaction supports followUp
+ */
+function isFollowUpInteraction(
+  interaction: BaseInteraction
+): interaction is
+  | CommandInteraction
+  | ButtonInteraction
+  | ModalSubmitInteraction {
+  return (
+    interaction instanceof CommandInteraction ||
+    interaction instanceof ButtonInteraction ||
+    interaction instanceof ModalSubmitInteraction
+  );
+}
+
+/**
+ * Type guard to check if an interaction supports reply/editReply
+ */
+function isReplyInteraction(
+  interaction: BaseInteraction
+): interaction is
+  | CommandInteraction
+  | ButtonInteraction
+  | ModalSubmitInteraction {
+  return (
+    interaction instanceof CommandInteraction ||
+    interaction instanceof ButtonInteraction ||
+    interaction instanceof ModalSubmitInteraction
+  );
 }
 
 export enum colorANSI {

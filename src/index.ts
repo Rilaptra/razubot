@@ -78,9 +78,7 @@ setupRest(
   process.env.CLIENT_ID!,
   process.env.GUILD_ID!
 );
-
 connectMongoDB(process.env.MONGODB_URI!);
-
 startApiServer(client, process.env.API_PORT || 3000);
 
 // Login to Discord

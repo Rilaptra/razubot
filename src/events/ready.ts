@@ -7,15 +7,14 @@ import { serverStatistic } from "../functions/serverStatistic";
 
 export default (client: CustomClient): void => {
   client.on("ready", async () => {
-    if (client.user) {
-      loggerBot(
-        `Logged in as ${client.user.tag}!`,
-        false,
-        colorANSI.FG_BRIGHT_CYAN
-      );
-    }
+    if (!client.user) return loggerBot("User not found", true);
+    loggerBot(
+      `Logged in as ${client.user.tag}!`,
+      false,
+      colorANSI.FG_BRIGHT_CYAN
+    );
 
-    client.user?.setPresence({
+    client.user.setPresence({
       status: "online",
       activities: [
         {
@@ -35,12 +34,17 @@ export default (client: CustomClient): void => {
     await loadReminders(client);
 
     // load server statistic
-    try {
-      const guild = await client.guilds.fetch(process.env.GUILD_ID!);
-      await guild.members.fetch();
-      await serverStatistic(guild);
-    } catch (error) {
-      loggerBot(`Error loading server statistic: ${error}`, true);
-    }
+    const serverFunc = async () => {
+      try {
+        const guild = await client.guilds.fetch(process.env.GUILD_ID!);
+        await guild.members.fetch();
+        serverStatistic(guild);
+      } catch (error) {
+        loggerBot(`Error loading server statistic: ${error}`, true);
+      }
+    };
+    await serverFunc();
+    setInterval(serverFunc, 1000 * 60 * 5);
+    loggerBot("Server statistic loaded", false, colorANSI.FG_BRIGHT_MAGENTA);
   });
 };
