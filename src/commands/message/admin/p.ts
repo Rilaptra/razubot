@@ -33,8 +33,19 @@ export = {
     await user.roles.add(role.norep);
 
     await (message.channel as GuildTextBasedChannel).send(
-      `${user} Please give rep to <@800976578410053655> in <#1216879089508679790>!
-Example: +rep <@800976578410053655> Rotasi V3`
+      `### (ﾉ´ヮ´)ﾉ*:･ﾟ✧ **HEY ${user}!**<a:hewo:1345350098409885727>
+> <a:giveaway_horn:1345335774681497652> Thanks a bunch for grabbing the script! You're ***Awesome***! <a:giveaway_horn:1345335774681497652>
+> Spread the love! <:love:1345382189553942589> Give our amazing owner, **<@${config.owner}>** <a:crown:1345335754137538623> , a ***+rep*** in <#1216879089508679790>!
+> <a:alert:1345335745463717920> **It's super easy!** <a:alert:1345335745463717920>
+> <a:arrow_kanan:1345335733702889502> Like this :
+\`\`\`
++rep @erzysh Rotasi V3
+\`\`\`
+> <a:arrow_kanan:1345335733702889502> Or, get creative! (¬‿¬)
+\`\`\`
++rep @erzysh :100: S̶c̶r̶i̶p̶t̶ ̶i̶s̶ ̶F̶I̶R̶E̶!̶ :fire~1:
+\`\`\`
+> ### <a:pin:1345335735598972989> We can't wait to see your rep! (づ｡◕‿‿◕｡)づ <a:pin:1345335735598972989>`
     );
   },
 } as MessageCommand;

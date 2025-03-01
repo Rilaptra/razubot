@@ -1,5 +1,5 @@
 import { MessageCommand } from "../../../utils/types";
-import { replyEmbed } from "../../../utils/Utils";
+import { animatedEmojiToUrl, replyEmbed } from "../../../utils/Utils";
 import axios from "axios";
 import { config } from "../../../config";
 import { Message } from "discord.js";
@@ -18,10 +18,9 @@ export = {
 
     const createdEmojis = [];
     const failedEmojis = [];
-    const loadingEmojiId = config.media.emojis.circle_loading
-      .split(":")[2]
-      .slice(0, -1);
-    const loadingEmojiUrl = `https://cdn.discordapp.com/emojis/${loadingEmojiId}.webp?animated=true`;
+    const loadingEmojiUrl = animatedEmojiToUrl(
+      config.media.emojis.discord_loading
+    );
 
     const reply = (await replyEmbed(message, {
       title: "Stealing emojis...",
@@ -31,6 +30,13 @@ export = {
     })) as Message<true>;
 
     for (const arg of args) {
+      await replyEmbed(reply, {
+        title: "Stealing emojis...",
+        thumbnail: {
+          url: loadingEmojiUrl,
+        },
+        description: `Stealing... ${args.indexOf(arg) + 1}/${arg.length}`,
+      });
       if (arg.startsWith("<a:") || arg.startsWith("<:")) {
         const emoji = arg;
         const defEmoji = {
@@ -50,26 +56,6 @@ export = {
             console.log(
               `Emoji URL request failed for ${emoji}, trying to steal static emoji...`
             );
-            try {
-              const staticUrl = url.replace(".gif", ".png");
-              const staticResponse = await axios.get(staticUrl, {
-                responseType: "arraybuffer",
-              });
-              if (staticResponse.status === 200) {
-                const buffer = Buffer.from(staticResponse.data, "binary");
-                const createdEmoji = await message.guild?.emojis.create({
-                  name: emojiData.name,
-                  attachment: buffer,
-                });
-                if (!createdEmoji) failedEmojis.push(emoji);
-                createdEmojis.push(createdEmoji);
-              } else {
-                failedEmojis.push(emoji);
-              }
-            } catch (error) {
-              console.error(`Error stealing static emoji ${emoji}:`, error);
-              failedEmojis.push(emoji);
-            }
             continue;
           }
           const buffer = Buffer.from(response.data, "binary");
@@ -77,11 +63,36 @@ export = {
             name: emojiData.name,
             attachment: buffer,
           });
-          if (!createdEmoji) failedEmojis.push(emoji);
+          if (!createdEmoji) {
+            console.log(`Failed to create emoji ${emoji}`);
+            failedEmojis.push(emoji);
+          }
           createdEmojis.push(createdEmoji);
         } catch (error) {
           console.error(`Error stealing emoji ${emoji}:`, error);
-          failedEmojis.push(emoji);
+          try {
+            const staticUrl = defEmoji.url
+              .replace("emojiID", emojiData.id)
+              .replace(".gif", ".png");
+            const staticResponse = await axios.get(staticUrl, {
+              responseType: "arraybuffer",
+            });
+            if (staticResponse.status === 200) {
+              const buffer = Buffer.from(staticResponse.data, "binary");
+              const createdEmoji = await message.guild?.emojis.create({
+                name: emojiData.name,
+                attachment: buffer,
+              });
+              if (!createdEmoji) failedEmojis.push(emoji);
+              createdEmojis.push(createdEmoji);
+            } else {
+              failedEmojis.push(emoji);
+            }
+          } catch (error) {
+            console.error(`Error stealing static emoji ${emoji}:`, error);
+            failedEmojis.push(emoji);
+          }
+          continue;
         }
       } else if (arg.startsWith("http://") || arg.startsWith("https://")) {
         const url = arg;
@@ -126,19 +137,17 @@ export = {
 
     reply.delete().catch(console.log);
 
-    const successEmbed = {
-      title: "",
-      description: `## Stolen ${createdEmojis.length} emojis`,
+    const success = (await replyEmbed(message, {
+      title: `Stolen ${createdEmojis.length} emojis`,
       fields: createdEmojis.map((emoji) => ({
         name: `${emoji.name || "Unknown"}`,
         value: `${emoji}`,
         inline: true,
       })),
-    };
-
-    const success = (await replyEmbed(message, successEmbed)) as Message<true>;
+      type: "success",
+    })) as Message<true>;
     if (failedEmojis.length > 0) {
-      const failedEmbed = {
+      replyEmbed(success, {
         title: "Failed to steal",
         description: `Failed to steal ${failedEmojis.length} emojis`,
         fields: failedEmojis.map((emoji) => ({
@@ -154,11 +163,9 @@ export = {
               : `\`${emoji}\``,
           inline: true,
         })),
+        type: "error",
         onlySend: true,
-      };
-      replyEmbed(success, failedEmbed);
+      });
     }
-
-    message.reply(config.media.emojis.yeap);
   },
 } as MessageCommand;
