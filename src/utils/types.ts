@@ -29,7 +29,7 @@ export interface CustomClient extends Client {
   contextCommands: Collection<string, ContextCommand>;
   commands: Collection<string, MessageCommand>;
   triggers: Collection<string, TriggerCommand>;
-  dmCommands: Collection<string, MessageCommand>;
+  dmCommands: Collection<string, DMCommand>;
   buttonComponents: Collection<string, ButtonComponent>;
   selectMenuComponents: Collection<string, SelectMenuComponent>;
 }

@@ -17,7 +17,7 @@ export function loadContextCommands(
       const commandFiles = fs.readdirSync(`${path}/${category}/${folder}`);
       for (const file of commandFiles) {
         const command =
-          require(`./../commands/context/${category}/${folder}/${file}`) as
+          require(`../commands/context/${category}/${folder}/${file}`) as
             | ContextMessageCommand
             | ContextUserCommand;
         command.category = category == "message" ? "message" : "user";

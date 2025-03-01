@@ -1,6 +1,10 @@
 import { Message } from "discord.js";
 import Reminder from "../../../database/models/Reminder";
-import { loggerBot, replyEmbed } from "../../../utils/Utils";
+import {
+  animatedEmojiToUrl,
+  loggerBot,
+  replyEmbed,
+} from "../../../utils/Utils";
 import { MessageCommand } from "../../../utils/types";
 import { config } from "../../../config";
 
@@ -111,7 +115,7 @@ export = {
       ],
       color: 0x00ff00,
       thumbnail: {
-        url: config.media.images.reminder,
+        url: animatedEmojiToUrl(config.media.emojis.bell),
       },
       footer: "user",
     });

@@ -9,9 +9,7 @@ export async function loadCommands<T>(
 ) {
   const folders = fs.readdirSync(dirPath);
   for (const folder of folders) {
-    const commandFiles = fs
-      .readdirSync(`${dirPath}/${folder}`)
-      .filter((file) => file.endsWith(".ts"));
+    const commandFiles = fs.readdirSync(`${dirPath}/${folder}`);
     for (const file of commandFiles) {
       const command = require(`../.${dirPath}/${folder}/${file}`) as T & {
         category?: string;

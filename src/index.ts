@@ -3,6 +3,7 @@ import * as dotenv from "dotenv";
 import {
   ButtonComponent,
   CustomClient,
+  DMCommand,
   MessageCommand,
   SelectMenuComponent,
   SlashCommand,
@@ -57,7 +58,7 @@ loadCommands<TriggerCommand>(triggerCommandsPath, client.triggers);
 
 // Load dm commands
 const dmCommandsPath = "./src/commands/dm";
-loadCommands<MessageCommand>(dmCommandsPath, client.dmCommands);
+loadCommands<DMCommand>(dmCommandsPath, client.dmCommands);
 
 // Load components
 const componentsPath = "./src/components";

@@ -9,12 +9,22 @@ export const config = {
   },
   media: {
     images: {
-      reminder: "https://cdn-icons-png.flaticon.com/512/1792/1792931.png",
-      error: "https://cdn-icons-png.flaticon.com/512/2883/2883263.png",
-      success: "https://cdn-icons-png.flaticon.com/512/7518/7518748.png",
-      loading: "https://cdn-icons-png.flaticon.com/512/4767/4767155.png",
       profile: "https://cdn-icons-png.flaticon.com/512/1601/1601145.png",
       commandList: "https://cdn-icons-png.flaticon.com/512/5220/5220369.png",
+    },
+    emojis: {
+      circle_loading: "<a:circle_load:1345297728724402219>",
+      no: "<a:no:1345335740577480796>",
+      yes: "<a:yes:1345335737276432395>",
+      discord_loading: "<a:discord_loading:1345335768637374495>",
+      announcement: "<a:announcement:1345335771938426940>",
+      faq: "<a:faq:1345335741651353641>",
+      bell: "<a:bell:1345335778879868958>",
+      giveaway_horn: "<a:giveaway_horn:1345335774681497652>",
+      crown: "<a:crown:1345316418333179964>",
+      yeap: "<a:yeap:1345335258429788160>",
+      nope: "<a:nope:1345325529170968606>",
+      alert: "<a:alert:1345335745463717920>",
     },
   },
 } as const;

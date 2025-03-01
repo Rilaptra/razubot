@@ -1,6 +1,7 @@
 import { GuildTextBasedChannel } from "discord.js";
 import { MessageCommand } from "../../../utils/types";
-import { createErrorEmbed } from "../../../utils/Utils";
+import { replyEmbed } from "../../../utils/Utils";
+import { config } from "../../../config";
 
 export = {
   name: "p",
@@ -16,14 +17,10 @@ export = {
         : undefined;
 
     if (!user)
-      return message.reply({
-        embeds: [
-          createErrorEmbed({
-            message: "Please tag a user or provide their ID",
-            code: "INVALID_ARGUMENT",
-            status: 400,
-          }),
-        ],
+      return replyEmbed(message, {
+        title: "Please tag the user or provide their ID",
+        description: `Usage: ${config.prefix}p <user>`,
+        type: "error",
       });
 
     const role = {

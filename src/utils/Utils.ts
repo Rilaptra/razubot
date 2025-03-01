@@ -272,16 +272,21 @@ function getFooterConfig(
  */
 function getDefaultThumbnail(type?: string): { url: string } | undefined {
   if (type === "error") {
-    return { url: config.media.images.error };
+    return { url: animatedEmojiToUrl(config.media.emojis.nope) };
   }
 
   if (type === "success") {
-    return { url: config.media.images.success };
+    return { url: animatedEmojiToUrl(config.media.emojis.yeap) };
   }
 
   return undefined;
 }
 
+export function animatedEmojiToUrl(emoji: string): string {
+  return `https://cdn.discordapp.com/emojis/${emoji
+    .split(":")[2]
+    .slice(0, -1)}.gif?animated=true`;
+}
 /**
  * Type guard to check if an interaction supports followUp
  */

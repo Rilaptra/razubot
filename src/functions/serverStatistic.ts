@@ -9,6 +9,7 @@ export function serverStatistic(guild: Guild) {
     bot: "1127782018021867591",
     rdp: "1128511482720702504",
     date: "1315590533426712596",
+    uptime: "1345284581481381918",
   };
 
   const template = {
@@ -17,6 +18,7 @@ export function serverStatistic(guild: Guild) {
     member: "👤 • ⟩ Member: %d",
     bot: "🤖 • ⟩ Bot: %d",
     rdp: "CPU: %d% | RAM: %d / 13.9 GB",
+    uptime: "⏱ • ⟩ Uptime: %d:%d:%d",
   };
 
   const role = {
@@ -57,16 +59,33 @@ export function serverStatistic(guild: Guild) {
       .replace("%d", (data.rdp.ram / 1024).toFixed(2).toString())
   );
   getChannel(guild, channelId.date)?.setName(data.date);
+  getChannel(guild, channelId.uptime)?.setName(
+    template.uptime
+      .replace("%d", data.rdp.uptime.days.toString())
+      .replace("%d", data.rdp.uptime.hours.toString())
+      .replace("%d", data.rdp.uptime.minutes.toString())
+  );
+
+  console.log(data);
 }
 
 function getChannel(guild: Guild, channelId: string) {
   return guild.channels.cache.get(channelId);
 }
 
-function getRDPInfo(): { cpu: number; ram: number } {
-  // get cpu usage in percentage and ram usage in MB
-  // using powershell
-
+/**
+ * Gets information about the current RDP session including CPU usage, RAM usage, and system uptime.
+ *
+ * @returns {Object} An object containing system resource information
+ * @returns {number} .cpu - CPU usage as percentage
+ * @returns {number} .ram - Physical RAM in use in MB
+ * @returns {Object} .uptime - System uptime information
+ * @returns {number} .uptime.days - Days system has been running
+ * @returns {number} .uptime.hours - Hours system has been running (excluding days)
+ * @returns {number} .uptime.minutes - Minutes system has been running (excluding hours and days)
+ * @returns {number} .uptime.totalHours - Total hours system has been running
+ */
+function getRDPInfo() {
   try {
     // Import the child_process module to execute PowerShell commands
     const { execSync } = require("child_process");
@@ -79,9 +98,34 @@ function getRDPInfo(): { cpu: number; ram: number } {
     const ramCommand = `powershell "(Get-Counter '\\Memory\\Committed Bytes').CounterSamples.CookedValue / 1MB"`;
     const ramUsage = parseFloat(execSync(ramCommand).toString().trim());
 
+    // Simplified uptime commands - execute each separately
+    const bootTimeCommand = `powershell "[Management.ManagementDateTimeConverter]::ToDateTime((Get-WmiObject Win32_OperatingSystem).LastBootUpTime)"`;
+    const bootTimeStr = execSync(bootTimeCommand).toString().trim();
+    const bootTime = new Date(bootTimeStr);
+    const currentTime = new Date();
+
+    // Calculate time difference in milliseconds
+    const diffMs = currentTime.getTime() - bootTime.getTime();
+
+    // Convert to days, hours, minutes
+    const days = Math.floor(diffMs / (24 * 60 * 60 * 1000));
+    const hours = Math.floor(
+      (diffMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000)
+    );
+    const minutes = Math.floor((diffMs % (60 * 60 * 1000)) / (60 * 1000));
+    const totalHours = Math.round((diffMs / (60 * 60 * 1000)) * 100) / 100; // Round to 2 decimal places
+
+    const uptime = {
+      days: days,
+      hours: hours,
+      minutes: minutes,
+      totalHours: totalHours,
+    };
+
     return {
       cpu: cpuUsage,
       ram: ramUsage,
+      uptime: uptime,
     };
   } catch (error) {
     console.error("Error retrieving system information:", error);
@@ -89,6 +133,12 @@ function getRDPInfo(): { cpu: number; ram: number } {
     return {
       cpu: -1,
       ram: -1,
+      uptime: {
+        days: -1,
+        hours: -1,
+        minutes: -1,
+        totalHours: -1,
+      },
     };
   }
 }

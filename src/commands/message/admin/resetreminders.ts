@@ -1,6 +1,6 @@
 import { EmbedBuilder } from "discord.js";
 import { MessageCommand } from "../../../utils/types";
-import { createErrorEmbed, loggerBot, replyEmbed } from "../../../utils/Utils";
+import { loggerBot, replyEmbed } from "../../../utils/Utils";
 import Reminder from "../../../database/models/Reminder";
 
 export = {
