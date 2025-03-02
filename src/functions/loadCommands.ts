@@ -21,7 +21,11 @@ export async function loadCommands<T>(
       if (command) {
         if (category) command.category = category;
         if (isAdmin !== undefined) command.isAdmin = isAdmin;
-        if (folder == "admin") command.requiredPermissions = "Administrator";
+        if (folder == "admin") {
+          command.requiredPermissions = "Administrator";
+          command.isAdmin = true;
+          command.category = "admin";
+        }
         if (command.name) clientCollection.set(command.name, command);
         if (command.data?.name)
           clientCollection.set(command.data.name, command);

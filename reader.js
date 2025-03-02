@@ -35,6 +35,11 @@ function readAllDirectory(dirPath) {
   return files;
 }
 
+let initialContent = "";
+if (fs.existsSync("README.md")) {
+  initialContent = fs.readFileSync("README.md", "utf-8");
+}
+
 const files = readAllDirectory("./src");
 files.forEach((file, index) => {
   const content = fs.readFileSync(file, "utf-8");
@@ -45,6 +50,11 @@ files.forEach((file, index) => {
   )}\n${content}\`\`\`\n`;
   fs.appendFileSync("prompt.md", fileContent);
 });
+
+fs.appendFileSync(
+  "prompt.md",
+  `# This is my current README.md file\n\n\`\`\`markdown\n${initialContent}\n\`\`\`\n\n`
+);
 fs.appendFileSync(
   "prompt.md",
   `# Tasks

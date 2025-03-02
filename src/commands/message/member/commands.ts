@@ -1,5 +1,4 @@
 import { ActionRowBuilder, StringSelectMenuBuilder } from "discord.js";
-import { replyEmbed } from "../../../utils/Utils";
 import { MessageCommand } from "../../../utils/types";
 
 export = {
@@ -16,6 +15,7 @@ export = {
             text: client.user?.username || "",
             icon_url: client.user?.displayAvatarURL(),
           },
+          color: 0x00ff00,
         },
       ],
       components: [

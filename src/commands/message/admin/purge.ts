@@ -56,7 +56,7 @@ export = {
     }
 
     try {
-      let messages = await channel.messages.fetch({ limit: amount });
+      let messages = await channel.messages.fetch({ limit: amount + 1 });
 
       if (filterType === "bots") {
         messages = messages.filter((msg) => msg.author.bot);

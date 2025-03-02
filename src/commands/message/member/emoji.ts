@@ -89,7 +89,9 @@ const displayEmojiDetails = async (
 
 export = {
   name: "emoji",
-  usage: "emoji [emoji]",
+  description: "Get information about emoji/s or to change its name",
+  usage: "emoji [emoji/name/id] [new name](admin only)",
+
   async execute(message, args, client) {
     await message.guild.emojis.fetch();
 
@@ -133,6 +135,12 @@ export = {
     if (args.length === 1) {
       return displayEmojiDetails(message, emoji);
     }
+
+    if (!message.member!.permissions.has("Administrator"))
+      return replyEmbed(message, {
+        title: "You don't have permission to rename this emoji",
+        type: "error",
+      });
 
     try {
       await emoji.setName(args[1]);

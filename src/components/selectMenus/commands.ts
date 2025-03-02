@@ -19,7 +19,9 @@ export = {
       .map(
         ([key, value]) =>
           ({
-            name: `✨ • ${key.toUpperCase()} • ✨`,
+            name: `${config.media.emojis.faq} • ${
+              key.charAt(0).toUpperCase() + key.slice(1)
+            } • ${config.media.emojis.faq}`,
             value: `\`\`\`${value}\`\`\``,
             inline: true,
           } as APIEmbedField)
@@ -27,14 +29,14 @@ export = {
     interaction.reply({
       embeds: [
         {
-          title: "🎉 Command Information 🎉",
-          description: "Here's the detailed information you requested! 📜🔍",
+          title: `${config.media.emojis.announcement} Command Information ${config.media.emojis.announcement}`,
+          description: "Here's the detailed information you requested!",
           timestamp: new Date().toISOString(),
           footer: {
-            text: client.user?.username || "",
-            icon_url: client.user?.displayAvatarURL(),
+            text: interaction.user?.username || "",
+            icon_url: interaction.user?.displayAvatarURL(),
           },
-          color: 0x0099ff,
+          color: 0xffff00,
           thumbnail: { url: config.media.images.commandList },
           fields: commandArray,
         },

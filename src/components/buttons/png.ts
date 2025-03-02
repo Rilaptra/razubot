@@ -1,7 +1,7 @@
-import { ButtonBuilder, ButtonStyle, AttachmentBuilder } from "discord.js";
+import { AttachmentBuilder } from "discord.js";
 import { ButtonComponent } from "../../utils/types";
 import axios from "axios";
-import { replyEmbed } from "../../utils/Utils";
+import { animatedEmojiToUrl, replyEmbed } from "../../utils/Utils";
 import { config } from "../../config";
 
 export = {
@@ -40,17 +40,16 @@ export = {
       const attachment = new AttachmentBuilder(res.data, { name: "math.png" }); // Buat attachment object
 
       interaction.editReply({
-        // Gunakan editReply karena sudah melakukan deferReply
         embeds: [
           {
-            title: "✅ | Gambar Berhasil Didownload!",
+            title: "Download Success!",
             color: 0x00ff00,
             timestamp: new Date().toISOString(),
             footer: {
               text: interaction.user.username,
               icon_url: interaction.user.displayAvatarURL(),
             },
-            thumbnail: { url: config.media.images.success },
+            thumbnail: { url: animatedEmojiToUrl(config.media.emojis.yeap) },
           },
         ],
         files: [attachment], // Kirim attachment

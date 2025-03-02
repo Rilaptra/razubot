@@ -1,6 +1,6 @@
 import { ContextMenuCommandBuilder, GuildMember } from "discord.js";
 import { ContextUserCommand } from "../../../../utils/types";
-import { loggerBot, replyEmbed } from "../../../../utils/Utils";
+import { replyEmbed } from "../../../../utils/Utils";
 import { config } from "../../../../config";
 
 export = {
@@ -15,44 +15,46 @@ export = {
       });
 
     return replyEmbed(interaction, {
-      title: "🕵️‍♀️ User Information 🕵️‍♂️",
+      title: `${config.media.emojis.faq} User Information ${config.media.emojis.faq}`,
       thumbnail: {
         url: config.media.images.profile,
       },
       image: { url: user.displayAvatarURL() },
       fields: [
         {
-          name: "👤 User ID",
+          name: `${config.media.emojis.arrow_kanan} User ID`,
           value: `\`${user.user.id}\``,
           inline: true,
         },
         {
-          name: "✨ Username",
+          name: `${config.media.emojis.arrow_kanan} Username`,
           value: `\`${user.user.username}\``,
           inline: true,
         },
         {
-          name: "🏷️  Tag",
+          name: `${config.media.emojis.arrow_kanan}  Tag`,
           value: `\`#${user.user.discriminator}\` | <@${user.id}>`,
           inline: true,
         },
         {
-          name: "🤖 Is a Bot",
-          value: user.user.bot ? "✅ Yes" : "❌ No",
+          name: `${config.media.emojis.arrow_kanan} Is a Bot`,
+          value: user.user.bot
+            ? `Yes ${config.media.emojis.yes}`
+            : `No ${config.media.emojis.no}`,
           inline: true,
         },
         {
-          name: "📆 Account Created At",
+          name: `${config.media.emojis.arrow_kanan} Account Created At`,
           value: `<t:${Math.floor(user.user.createdTimestamp / 1000)}:F>`,
           inline: true,
         },
         {
-          name: "🚀 Joined Server At",
+          name: `${config.media.emojis.arrow_kanan} Joined Server At`,
           value: `<t:${Math.floor(user.joinedTimestamp! / 1000)}:F>`,
           inline: true,
         },
         {
-          name: "🌈 Roles",
+          name: `${config.media.emojis.arrow_kanan} Roles`,
           value:
             user.roles.cache.size > 1
               ? `${user.roles.cache
@@ -63,7 +65,7 @@ export = {
           inline: false,
         },
         {
-          name: "⚙️ Permissions",
+          name: `${config.media.emojis.arrow_kanan} Permissions`,
           value:
             user.permissions.toArray().length > 0
               ? `${user.permissions
@@ -74,7 +76,7 @@ export = {
           inline: false,
         },
       ],
-      color: 0x0099ff,
+      color: 0xffff00,
       footer: "user",
     });
   },

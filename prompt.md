@@ -349,47 +349,7 @@ export = {
   },
 } as MessageCommand;
 ```
-## 8. Directory: src\commands\message\admin\commands.ts
-
-```ts
-import { ActionRowBuilder, StringSelectMenuBuilder } from "discord.js";
-import { replyEmbed } from "../../../utils/Utils";
-import { MessageCommand } from "../../../utils/types";
-
-export = {
-  name: "commands",
-  description: "Shows all available commands",
-  usage: "commands",
-  execute: async (message, args, client) => {
-    message.reply({
-      embeds: [
-        {
-          title: "Command List",
-          timestamp: new Date().toISOString(),
-          footer: {
-            text: client.user?.username || "",
-            icon_url: client.user?.displayAvatarURL(),
-          },
-        },
-      ],
-      components: [
-        new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-          new StringSelectMenuBuilder()
-            .setCustomId("commands")
-            .setPlaceholder("Select a command")
-            .addOptions(
-              client.commands.map((command) => ({
-                label: command.name,
-                value: command.name,
-              }))
-            )
-        ),
-      ],
-    });
-  },
-} as MessageCommand;
-```
-## 9. Directory: src\commands\message\admin\kick.ts
+## 8. Directory: src\commands\message\admin\kick.ts
 
 ```ts
 import {
@@ -493,7 +453,7 @@ export = {
   },
 } as MessageCommand;
 ```
-## 10. Directory: src\commands\message\admin\lockchannel.ts
+## 9. Directory: src\commands\message\admin\lockchannel.ts
 
 ```ts
 import {
@@ -571,7 +531,7 @@ export = {
   },
 } as MessageCommand;
 ```
-## 11. Directory: src\commands\message\admin\mute.ts
+## 10. Directory: src\commands\message\admin\mute.ts
 
 ```ts
 import {
@@ -722,12 +682,13 @@ export = {
   },
 } as MessageCommand;
 ```
-## 12. Directory: src\commands\message\admin\p.ts
+## 11. Directory: src\commands\message\admin\p.ts
 
 ```ts
 import { GuildTextBasedChannel } from "discord.js";
 import { MessageCommand } from "../../../utils/types";
-import { createErrorEmbed } from "../../../utils/Utils";
+import { replyEmbed } from "../../../utils/Utils";
+import { config } from "../../../config";
 
 export = {
   name: "p",
@@ -743,14 +704,10 @@ export = {
         : undefined;
 
     if (!user)
-      return message.reply({
-        embeds: [
-          createErrorEmbed({
-            message: "Please tag a user or provide their ID",
-            code: "INVALID_ARGUMENT",
-            status: 400,
-          }),
-        ],
+      return replyEmbed(message, {
+        title: "Please tag the user or provide their ID",
+        description: `Usage: ${config.prefix}p <user>`,
+        type: "error",
       });
 
     const role = {
@@ -763,13 +720,24 @@ export = {
     await user.roles.add(role.norep);
 
     await (message.channel as GuildTextBasedChannel).send(
-      `${user} Please give rep to <@800976578410053655> in <#1216879089508679790>!
-Example: +rep <@800976578410053655> Rotasi V3`
+      `### (ﾉ´ヮ´)ﾉ*:･ﾟ✧ **HEY ${user}!**<a:hewo:1345350098409885727>
+> <a:giveaway_horn:1345335774681497652> Thanks a bunch for grabbing the script! You're ***Awesome***! <a:giveaway_horn:1345335774681497652>
+> Spread the love! <:love:1345382189553942589> Give our amazing owner, **<@${config.owner}>** <a:crown:1345335754137538623> , a ***+rep*** in <#1216879089508679790>!
+> <a:alert:1345335745463717920> **It's super easy!** <a:alert:1345335745463717920>
+> <a:arrow_kanan:1345335733702889502> Like this :
+\`\`\`
++rep @erzysh Rotasi V3
+\`\`\`
+> <a:arrow_kanan:1345335733702889502> Or, get creative! (¬‿¬)
+\`\`\`
++rep @erzysh :100: S̶c̶r̶i̶p̶t̶ ̶i̶s̶ ̶F̶I̶R̶E̶!̶  🔥🔥
+\`\`\`
+> ### <a:pin:1345335735598972989> We can't wait to see your rep! (づ｡◕‿‿◕｡)づ <a:pin:1345335735598972989>`
     );
   },
 } as MessageCommand;
 ```
-## 13. Directory: src\commands\message\admin\purge.ts
+## 12. Directory: src\commands\message\admin\purge.ts
 
 ```ts
 import {
@@ -830,7 +798,7 @@ export = {
     }
 
     try {
-      let messages = await channel.messages.fetch({ limit: amount });
+      let messages = await channel.messages.fetch({ limit: amount + 1 });
 
       if (filterType === "bots") {
         messages = messages.filter((msg) => msg.author.bot);
@@ -872,7 +840,7 @@ export = {
   },
 } as MessageCommand;
 ```
-## 14. Directory: src\commands\message\admin\removewarn.ts
+## 13. Directory: src\commands\message\admin\removewarn.ts
 
 ```ts
 import {
@@ -970,12 +938,12 @@ export = {
   },
 } as MessageCommand;
 ```
-## 15. Directory: src\commands\message\admin\resetreminders.ts
+## 14. Directory: src\commands\message\admin\resetreminders.ts
 
 ```ts
 import { EmbedBuilder } from "discord.js";
 import { MessageCommand } from "../../../utils/types";
-import { createErrorEmbed, loggerBot, replyEmbed } from "../../../utils/Utils";
+import { loggerBot, replyEmbed } from "../../../utils/Utils";
 import Reminder from "../../../database/models/Reminder";
 
 export = {
@@ -1002,7 +970,7 @@ export = {
   },
 } as MessageCommand;
 ```
-## 16. Directory: src\commands\message\admin\setnick.ts
+## 15. Directory: src\commands\message\admin\setnick.ts
 
 ```ts
 import { GuildTextBasedChannel, PermissionFlagsBits, GuildMember, Message, Client } from "discord.js";
@@ -1108,7 +1076,7 @@ export = {
   },
 } as MessageCommand;
 ```
-## 17. Directory: src\commands\message\admin\slowmode.ts
+## 16. Directory: src\commands\message\admin\slowmode.ts
 
 ```ts
 import { ChannelType, GuildTextBasedChannel, Message, Client, PermissionFlagsBits } from "discord.js";
@@ -1185,6 +1153,181 @@ export = {
         title: "Error",
         description: "Failed to set slow mode.",
         type: "error",
+      });
+    }
+  },
+} as MessageCommand;
+```
+## 17. Directory: src\commands\message\admin\steal.ts
+
+```ts
+import { MessageCommand } from "../../../utils/types";
+import { animatedEmojiToUrl, replyEmbed } from "../../../utils/Utils";
+import axios from "axios";
+import { config } from "../../../config";
+import { Message } from "discord.js";
+
+export = {
+  name: "steal",
+  description: "Steal emoji from another server or using a direct image link",
+  usage: "steal <emoji | image link> [emoji | image link]...",
+  async execute(message, args, client) {
+    if (args.length === 0)
+      return replyEmbed(message, {
+        title: `Please provide an emoji or image link to steal`,
+        description: `emoji : ${config.media.emojis.nope}`,
+        type: "error",
+      });
+
+    const createdEmojis = [];
+    const failedEmojis = [];
+    const loadingEmojiUrl = animatedEmojiToUrl(
+      config.media.emojis.discord_loading
+    );
+
+    const reply = (await replyEmbed(message, {
+      title: "Stealing emojis...",
+      thumbnail: {
+        url: loadingEmojiUrl,
+      },
+    })) as Message<true>;
+
+    for (const arg of args) {
+      await replyEmbed(reply, {
+        title: "Stealing emojis...",
+        thumbnail: {
+          url: loadingEmojiUrl,
+        },
+        description: `Stealing... ${args.indexOf(arg) + 1}/${arg.length}`,
+      });
+      if (arg.startsWith("<a:") || arg.startsWith("<:")) {
+        const emoji = arg;
+        const defEmoji = {
+          textFormat: "<a:emojiName:emojiID>",
+          url: "https://cdn.discordapp.com/emojis/emojiID.gif?animated=true",
+        };
+        const emojiData = {
+          name: emoji.split(":")[1],
+          id: emoji.split(":")[2].slice(0, -1),
+        };
+        try {
+          const url = defEmoji.url.replace("emojiID", emojiData.id);
+          const response = await axios.get(url, {
+            responseType: "arraybuffer",
+          });
+          if (response.status !== 200) {
+            console.log(
+              `Emoji URL request failed for ${emoji}, trying to steal static emoji...`
+            );
+            continue;
+          }
+          const buffer = Buffer.from(response.data, "binary");
+          const createdEmoji = await message.guild?.emojis.create({
+            name: emojiData.name,
+            attachment: buffer,
+          });
+          if (!createdEmoji) {
+            console.log(`Failed to create emoji ${emoji}`);
+            failedEmojis.push(emoji);
+          }
+          createdEmojis.push(createdEmoji);
+        } catch (error) {
+          console.error(`Error stealing emoji ${emoji}:`, error);
+          try {
+            const staticUrl = defEmoji.url
+              .replace("emojiID", emojiData.id)
+              .replace(".gif", ".png");
+            const staticResponse = await axios.get(staticUrl, {
+              responseType: "arraybuffer",
+            });
+            if (staticResponse.status === 200) {
+              const buffer = Buffer.from(staticResponse.data, "binary");
+              const createdEmoji = await message.guild?.emojis.create({
+                name: emojiData.name,
+                attachment: buffer,
+              });
+              if (!createdEmoji) failedEmojis.push(emoji);
+              createdEmojis.push(createdEmoji);
+            } else {
+              failedEmojis.push(emoji);
+            }
+          } catch (error) {
+            console.error(`Error stealing static emoji ${emoji}:`, error);
+            failedEmojis.push(emoji);
+          }
+          continue;
+        }
+      } else if (arg.startsWith("http://") || arg.startsWith("https://")) {
+        const url = arg;
+        let emojiName = "emoji";
+        try {
+          const urlParts = new URL(url);
+          const pathnameParts = urlParts.pathname.split("/");
+          const filename = pathnameParts.pop() || "emoji";
+          emojiName = filename.split(".")[0] || "emoji";
+          emojiName = emojiName.replace(/[^a-zA-Z0-9_]/g, "_");
+          if (emojiName.length > 32) {
+            emojiName = emojiName.substring(0, 32);
+          }
+
+          const response = await axios.get(url, {
+            responseType: "arraybuffer",
+          });
+          if (response.status !== 200) {
+            console.log(
+              `Image URL request failed for ${url}:`,
+              response.status,
+              response.statusText
+            );
+            failedEmojis.push(url);
+            continue;
+          }
+          const buffer = Buffer.from(response.data, "binary");
+          const createdEmoji = await message.guild?.emojis.create({
+            name: emojiName,
+            attachment: buffer,
+          });
+          if (!createdEmoji) failedEmojis.push(url);
+          createdEmojis.push(createdEmoji);
+        } catch (error) {
+          console.error(`Error stealing emoji from URL ${url}:`, error);
+          failedEmojis.push(url);
+        }
+      } else {
+        failedEmojis.push(arg);
+      }
+    }
+
+    reply.delete().catch(console.log);
+
+    const success = (await replyEmbed(message, {
+      title: `Stolen ${createdEmojis.length} emojis`,
+      fields: createdEmojis.map((emoji) => ({
+        name: `${emoji.name || "Unknown"}`,
+        value: `${emoji}`,
+        inline: true,
+      })),
+      type: "success",
+    })) as Message<true>;
+    if (failedEmojis.length > 0) {
+      replyEmbed(success, {
+        title: "Failed to steal",
+        description: `Failed to steal ${failedEmojis.length} emojis`,
+        fields: failedEmojis.map((emoji) => ({
+          name:
+            typeof emoji === "string" &&
+            (emoji.startsWith("<a:") || emoji.startsWith("<:"))
+              ? `${emoji.split(":")[1] || "Unknown"}`
+              : `${emoji || "Unknown"}`,
+          value:
+            typeof emoji === "string" &&
+            (emoji.startsWith("<a:") || emoji.startsWith("<:"))
+              ? `\`${emoji}\``
+              : `\`${emoji}\``,
+          inline: true,
+        })),
+        type: "error",
+        onlySend: true,
       });
     }
   },
@@ -1851,7 +1994,211 @@ async function getMedia(message: Message<true>): Promise<InlineDataPart[]> {
   return mediaParts;
 }
 ```
-## 24. Directory: src\commands\message\member\help.ts
+## 24. Directory: src\commands\message\member\commands.ts
+
+```ts
+import { ActionRowBuilder, StringSelectMenuBuilder } from "discord.js";
+import { MessageCommand } from "../../../utils/types";
+
+export = {
+  name: "commands",
+  description: "Shows all available commands",
+  usage: "commands",
+  execute: async (message, args, client) => {
+    message.reply({
+      embeds: [
+        {
+          title: "Command List",
+          timestamp: new Date().toISOString(),
+          footer: {
+            text: client.user?.username || "",
+            icon_url: client.user?.displayAvatarURL(),
+          },
+          color: 0x00ff00,
+        },
+      ],
+      components: [
+        new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+          new StringSelectMenuBuilder()
+            .setCustomId("commands")
+            .setPlaceholder("Select a command")
+            .addOptions(
+              client.commands.map((command) => ({
+                label: command.name,
+                value: command.name,
+              }))
+            )
+        ),
+      ],
+    });
+  },
+} as MessageCommand;
+```
+## 25. Directory: src\commands\message\member\emoji.ts
+
+```ts
+import { APIEmbedField, Collection, GuildEmoji, Message } from "discord.js";
+import { config } from "../../../config";
+import { MessageCommand } from "../../../utils/types";
+import { replyEmbed } from "../../../utils/Utils";
+
+const chunkFields = (fields: APIEmbedField[], chunkSize: number) => {
+  const chunks = [];
+  for (let i = 0; i < fields.length; i += chunkSize) {
+    chunks.push(fields.slice(i, i + chunkSize));
+  }
+  return chunks;
+};
+
+const createEmojiFields = (
+  emojis: Collection<string, GuildEmoji>,
+  animated: boolean
+): APIEmbedField[] => {
+  return emojis
+    .filter((emoji) => emoji.animated === animated)
+    .sort((a, b) => a.name!.localeCompare(b.name!))
+    .map((emoji) => ({
+      name: emoji.name || emoji.id,
+      value: `${emoji}`,
+      inline: true,
+    }));
+};
+
+const sendEmojiList = async (
+  message: Message<true>,
+  emojiFields: APIEmbedField[],
+  titlePrefix: string
+) => {
+  if (emojiFields.length === 0) {
+    return replyEmbed(message, {
+      title: `${titlePrefix} Emoji List`,
+      description: "No emojis found in this category.",
+      type: "error",
+    });
+  }
+
+  const fieldChunks = chunkFields(emojiFields, 25);
+  for (let i = 0; i < fieldChunks.length; i++) {
+    replyEmbed(message, {
+      title: `${titlePrefix} Emojis ${
+        fieldChunks.length > 1 ? `(Part ${i + 1}/${fieldChunks.length})` : ""
+      }`,
+      fields: fieldChunks[i],
+      color: 0x00ff00,
+      ...(i > 0 ? { onlySend: true } : {}),
+    });
+  }
+};
+
+const displayEmojiDetails = async (
+  message: Message<true>,
+  emoji: GuildEmoji
+) => {
+  return replyEmbed(message, {
+    title: `Emoji details`,
+    fields: [
+      { name: "Name", value: `${emoji.name || emoji.id}`, inline: true },
+      { name: "ID", value: `${emoji.id}`, inline: true },
+      {
+        name: "Animated",
+        value: `${
+          emoji.animated
+            ? `Yes ${config.media.emojis.yes}`
+            : `No ${config.media.emojis.no}`
+        }`,
+        inline: true,
+      },
+      { name: "URL", value: `${emoji.url}`, inline: true },
+      {
+        name: "Created At",
+        value: `<t:${Math.floor(emoji.createdTimestamp / 1000)}:F>`,
+        inline: true,
+      },
+      { name: "Created By", value: `${emoji.author}`, inline: true },
+      {
+        name: "Text Format",
+        value: `\`<${emoji.animated ? "a" : ""}:${emoji.name}:${emoji.id}>\``,
+        inline: true,
+      },
+    ],
+    thumbnail: { url: emoji.url },
+    color: 0xffc800,
+  });
+};
+
+export = {
+  name: "emoji",
+  description: "Get information about emoji/s or to change its name",
+  usage: "emoji [emoji/name/id] [new name](admin only)",
+
+  async execute(message, args, client) {
+    await message.guild.emojis.fetch();
+
+    if (args.length === 0) {
+      const animatedEmojiFields = createEmojiFields(
+        message.guild.emojis.cache,
+        true
+      );
+      const staticEmojiFields = createEmojiFields(
+        message.guild.emojis.cache,
+        false
+      );
+
+      await sendEmojiList(message, staticEmojiFields, "Static");
+      await sendEmojiList(message, animatedEmojiFields, "Animated");
+      return;
+    }
+
+    const emojiRegex = /<(?:a)?:[a-zA-Z0-9_]+:(\d+)>/;
+    let emoji = null;
+
+    const regexMatch = args[0].match(emojiRegex);
+    if (regexMatch) {
+      emoji = message.guild.emojis.cache.get(regexMatch[1]);
+    }
+
+    if (!emoji) {
+      emoji =
+        message.guild.emojis.cache.get(args[0]) ||
+        message.guild.emojis.cache.find((e) => e.name === args[0]);
+    }
+
+    if (!emoji) {
+      return replyEmbed(message, {
+        title: `Emoji not found`,
+        description: `emoji : ${config.media.emojis.nope}`,
+        type: "error",
+      });
+    }
+
+    if (args.length === 1) {
+      return displayEmojiDetails(message, emoji);
+    }
+
+    if (!message.member!.permissions.has("Administrator"))
+      return replyEmbed(message, {
+        title: "You don't have permission to rename this emoji",
+        type: "error",
+      });
+
+    try {
+      await emoji.setName(args[1]);
+      replyEmbed(message, {
+        title: "Emoji renamed successfully",
+        description: `Renamed ${emoji.name} to ${args[1]}`,
+        type: "success",
+      });
+    } catch (error) {
+      console.error(error);
+      replyEmbed(message, {
+        title: "Failed to rename emoji",
+        type: "error",
+      });
+    }
+  },
+} as MessageCommand;
+```
+## 26. Directory: src\commands\message\member\help.ts
 
 ```ts
 import { Message, EmbedBuilder, APIEmbedField } from "discord.js";
@@ -1868,43 +2215,30 @@ export = {
     if (args.length > 0) {
       const command = client.commands.get(args[0]);
       if (!command) {
-        return message.reply({
-          embeds: [
-            {
-              title: "🚫 Command tidak ditemukan",
-              description: `Command ${args[0]} tidak ditemukan`,
-              color: 0xff0000,
-              thumbnail: {
-                url: config.media.images.commandList,
-              },
-            },
-          ],
+        return replyEmbed(message, {
+          title: `Command Not Found ${config.media.emojis.nope}`,
+          description: `The command \`${args[0]}\` does not exist ${config.media.emojis.alert}. Try \`${config.prefix}help\` to see all available commands.`,
+          type: "error",
         });
       }
       return replyEmbed(message, {
-        title: `🎉✨ Command Information: ${args[0]} ✨🎉`,
-        description: "Here's the detailed information you requested! 📜🔍",
+        title: `${config.media.emojis.alert} Command Information: **${args[0]}** ${config.media.emojis.alert}`,
+        description: `Here's the detailed information you requested! 📜🔍`,
         fields: [
           {
-            name: "🔧 Usage",
+            name: `${config.media.emojis.arrow_kanan} **Usage**`,
             value: `\`${config.prefix}${command.usage}\``,
             inline: true,
           },
           {
-            name: "📝 Description",
+            name: `${config.media.emojis.arrow_kanan} **Description**`,
             value: `${command.description} 🚀`,
             inline: true,
           },
-          {
-            name: "🎈 Fun Fact",
-            value:
-              "Did you know? Using commands can make you feel like a wizard! 🧙‍♂️✨",
-            inline: false,
-          },
         ],
         footer: {
-          text: "Have a great day! 🌟",
-          icon_url: client.user?.displayAvatarURL(),
+          text: `Have a great day! ${config.media.emojis.yeap}`,
+          icon_url: client.user?.displayAvatarURL() || "",
         },
         color: 0x00ffff,
         thumbnail: {
@@ -1918,17 +2252,18 @@ export = {
     const commandsArray = Array.from(client.commands.values());
 
     const adminCommands = commandsArray.filter(
-      (command: MessageCommand) => command.category === "admin"
+      (command: MessageCommand) =>
+        command.category === "admin" || command.requiredPermissions
     );
     if (adminCommands.length > 0) {
       fields.push({
-        name: "👮‍♂️ Admin Commands",
-        value: "***This command is only available to admins*** 🤫",
+        name: `${config.media.emojis.crown} **Admin Commands**`,
+        value: `***This command is only available to admins***`,
       });
       fields.push(
         ...adminCommands.map((command: MessageCommand) => ({
-          name: `${config.prefix}${command.name} 🔥`,
-          value: `- Usage: \`${config.prefix}${command.usage}\`\n - ***${command.description}*** 💬`,
+          name: `${config.prefix}${command.name}`,
+          value: `- Usage: \`${config.prefix}${command.usage}\`\n - ***${command.description}***`,
           inline: true,
         }))
       );
@@ -1939,26 +2274,26 @@ export = {
     );
     if (memberCommands.length > 0) {
       fields.push({
-        name: "👥 Member Commands",
-        value: "***These command is available for all members*** 🎉",
+        name: `${config.media.emojis.yeap} **Member Commands**`,
+        value: `***These command is available for all members***`,
       });
       fields.push(
         ...memberCommands.map((command: MessageCommand) => ({
-          name: `${config.prefix}${command.name} 💻`,
-          value: `- Usage: \`${config.prefix}${command.usage}\`\n - ***${command.description}*** 🤔`,
+          name: `${config.prefix}${command.name}`,
+          value: `- Usage: \`${config.prefix}${command.usage}\`\n - ***${command.description}***`,
           inline: true,
         }))
       );
     }
 
     await replyEmbed(message, {
-      title: "📚 Command List",
-      description: "Here are all available commands: 🎉",
+      title: `${config.media.emojis.faq} **Command List** ${config.media.emojis.faq}`,
+      description: `Here are all available commands: ${config.media.emojis.yeap}`,
       fields,
       color: 0x00ffff,
       footer: {
-        text: `Requested by ${message.author.username} 👋`,
-        icon_url: message.author.displayAvatarURL(),
+        text: `Requested by ${message.author.username}`,
+        icon_url: message.author.displayAvatarURL() || "",
       },
       thumbnail: {
         url: config.media.images.commandList,
@@ -1967,12 +2302,16 @@ export = {
   },
 } as MessageCommand;
 ```
-## 25. Directory: src\commands\message\member\reminder.ts
+## 27. Directory: src\commands\message\member\reminder.ts
 
 ```ts
 import { Message } from "discord.js";
 import Reminder from "../../../database/models/Reminder";
-import { loggerBot, replyEmbed } from "../../../utils/Utils";
+import {
+  animatedEmojiToUrl,
+  loggerBot,
+  replyEmbed,
+} from "../../../utils/Utils";
 import { MessageCommand } from "../../../utils/types";
 import { config } from "../../../config";
 
@@ -2083,14 +2422,14 @@ export = {
       ],
       color: 0x00ff00,
       thumbnail: {
-        url: config.media.images.reminder,
+        url: animatedEmojiToUrl(config.media.emojis.bell),
       },
       footer: "user",
     });
   },
 } as MessageCommand;
 ```
-## 26. Directory: src\commands\message\member\reminders.ts
+## 28. Directory: src\commands\message\member\reminders.ts
 
 ```ts
 import { Message } from "discord.js";
@@ -2134,7 +2473,7 @@ export = {
   },
 } as MessageCommand;
 ```
-## 27. Directory: src\commands\message\member\rumus.ts
+## 29. Directory: src\commands\message\member\rumus.ts
 
 ```ts
 import axios from "axios";
@@ -2169,12 +2508,12 @@ export = {
   },
 } as MessageCommand;
 ```
-## 28. Directory: src\commands\slash\admin\resetreminders.ts
+## 30. Directory: src\commands\slash\admin\resetreminders.ts
 
 ```ts
 import { SlashCommandBuilder } from "discord.js";
 import { SlashCommand } from "../../../utils/types";
-import { createErrorEmbed, loggerBot } from "../../../utils/Utils";
+import { loggerBot, replyEmbed } from "../../../utils/Utils";
 import Reminder from "../../../database/models/Reminder";
 
 export = {
@@ -2182,50 +2521,49 @@ export = {
     .setName("resetreminders")
     .setDescription("Reset all reminders"),
   execute: async (interaction, client) => {
-    if (!interaction.memberPermissions?.has("Administrator"))
-      return interaction.reply({
-        embeds: [
-          createErrorEmbed({
-            message: "You do not have permission to use this command!",
-            code: "INSUFFICIENT_PERMISSIONS",
-            status: 403,
-          }),
-        ],
+    if (!interaction.memberPermissions?.has("Administrator")) {
+      const errorEmbed = {
+        title: "Error",
+        description: "You do not have permission to use this command!",
+        color: 0xff0000,
+        footer: {
+          text: "INSUFFICIENT_PERMISSIONS | 403",
+        },
         ephemeral: true,
-      });
+      };
+      return replyEmbed(interaction, errorEmbed);
+    }
     try {
       await Reminder.deleteMany();
-      await interaction.reply({
-        embeds: [
-          {
-            title: "Reminders reset",
-            color: 0x00ff00,
-            timestamp: new Date().toISOString(),
-            description: "All reminders have been reset",
-            footer: {
-              text: client.user?.username || "",
-              icon_url: client.user?.displayAvatarURL(),
-            },
-          },
-        ],
+      const successEmbed = {
+        title: "Reminders reset",
+        color: 0x00ff00,
+        timestamp: new Date().toISOString(),
+        description: "All reminders have been reset",
+        footer: {
+          text: client.user?.username || "",
+          icon_url: client.user?.displayAvatarURL(),
+        },
         ephemeral: true,
-      });
+      };
+      await replyEmbed(interaction, successEmbed);
     } catch (error) {
       loggerBot(`Error resetting reminders: ${error}`, true);
-      await interaction.reply({
-        embeds: [
-          createErrorEmbed({
-            message: "Error resetting reminders",
-            code: "DATABASE_ERROR",
-            status: 500,
-          }),
-        ],
-      });
+      const errorEmbed = {
+        title: "Error",
+        description: "Error resetting reminders",
+        color: 0xff0000,
+        footer: {
+          text: "DATABASE_ERROR | 500",
+        },
+        ephemeral: true,
+      };
+      await replyEmbed(interaction, errorEmbed);
     }
   },
 } as SlashCommand;
 ```
-## 29. Directory: src\commands\slash\member\help.ts
+## 31. Directory: src\commands\slash\member\help.ts
 
 ```ts
 import { SlashCommandBuilder, EmbedBuilder, APIEmbedField } from "discord.js";
@@ -2391,7 +2729,7 @@ export = {
   },
 } as SlashCommand;
 ```
-## 30. Directory: src\commands\slash\member\reminder.ts
+## 32. Directory: src\commands\slash\member\reminder.ts
 
 ```ts
 import { SlashCommandBuilder } from "discord.js";
@@ -2565,7 +2903,7 @@ export = {
   },
 } as SlashCommand;
 ```
-## 31. Directory: src\commands\slash\member\reminders.ts
+## 33. Directory: src\commands\slash\member\reminders.ts
 
 ```ts
 import { SlashCommandBuilder } from "discord.js";
@@ -2608,12 +2946,12 @@ export = {
   },
 } as SlashCommand;
 ```
-## 32. Directory: src\commands\trigger\member\+rep.ts
+## 34. Directory: src\commands\trigger\member\+rep.ts
 
 ```ts
 import { config } from "../../../config";
-import { Utils } from "../../../utils/Utils";
 import { TriggerCommand } from "../../../utils/types";
+import { replyEmbed } from "../../../utils/Utils";
 
 export = {
   name: "+rep",
@@ -2622,33 +2960,24 @@ export = {
       message.mentions.users.first() || args[0]?.includes(`<@${config.owner}>`);
 
     if (!me)
-      return message.reply({
-        embeds: [
-          Utils.createErrorEmbed({
-            message: "Please tag the owner or provide their ID",
-            code: "INVALID_ARGUMENT",
-            status: 400,
-          }),
-        ],
+      return replyEmbed(message, {
+        title: "Please tag the owner or provide their ID",
+        description: "Usage: +rep <user>",
+        type: "error",
       });
 
-    await message.reply({
-      embeds: [
-        {
-          title: `Thanks ${message.author.username} for buying my script!`,
-          footer: {
-            text: client.user?.username || "",
-            icon_url: client.user?.displayAvatarURL(),
-          },
-          timestamp: new Date().toISOString(),
-          color: 0x00ff00,
-        },
-      ],
+    replyEmbed(message, {
+      title: `Thanks ${message.author.username} for buying my script!`,
+      footer: {
+        text: client.user?.username || "",
+        icon_url: client.user?.displayAvatarURL(),
+      },
+      color: 0x00ff00,
     });
   },
 } as TriggerCommand;
 ```
-## 33. Directory: src\components\buttons\png.ts
+## 35. Directory: src\components\buttons\png.ts
 
 ```ts
 import { ButtonBuilder, ButtonStyle, AttachmentBuilder } from "discord.js";
@@ -2720,7 +3049,7 @@ export = {
   },
 } as ButtonComponent;
 ```
-## 34. Directory: src\components\buttons\svg.ts
+## 36. Directory: src\components\buttons\svg.ts
 
 ```ts
 import { AttachmentBuilder } from "discord.js";
@@ -2792,7 +3121,7 @@ export = {
   },
 } as ButtonComponent;
 ```
-## 35. Directory: src\components\selectMenus\commands.ts
+## 37. Directory: src\components\selectMenus\commands.ts
 
 ```ts
 import { APIEmbedField } from "discord.js";
@@ -2816,7 +3145,9 @@ export = {
       .map(
         ([key, value]) =>
           ({
-            name: `✨ • ${key.toUpperCase()} • ✨`,
+            name: `${config.media.emojis.faq} • ${
+              key.charAt(0).toUpperCase() + key.slice(1)
+            } • ${config.media.emojis.faq}`,
             value: `\`\`\`${value}\`\`\``,
             inline: true,
           } as APIEmbedField)
@@ -2824,14 +3155,14 @@ export = {
     interaction.reply({
       embeds: [
         {
-          title: "🎉 Command Information 🎉",
-          description: "Here's the detailed information you requested! 📜🔍",
+          title: `${config.media.emojis.announcement} Command Information ${config.media.emojis.announcement}`,
+          description: "Here's the detailed information you requested!",
           timestamp: new Date().toISOString(),
           footer: {
-            text: client.user?.username || "",
-            icon_url: client.user?.displayAvatarURL(),
+            text: interaction.user?.username || "",
+            icon_url: interaction.user?.displayAvatarURL(),
           },
-          color: 0x0099ff,
+          color: 0xffff00,
           thumbnail: { url: config.media.images.commandList },
           fields: commandArray,
         },
@@ -2840,7 +3171,7 @@ export = {
   },
 } as SelectMenuComponent;
 ```
-## 36. Directory: src\config.ts
+## 38. Directory: src\config.ts
 
 ```ts
 export const config = {
@@ -2854,17 +3185,28 @@ export const config = {
   },
   media: {
     images: {
-      reminder: "https://cdn-icons-png.flaticon.com/512/1792/1792931.png",
-      error: "https://cdn-icons-png.flaticon.com/512/2883/2883263.png",
-      success: "https://cdn-icons-png.flaticon.com/512/7518/7518748.png",
-      loading: "https://cdn-icons-png.flaticon.com/512/4767/4767155.png",
       profile: "https://cdn-icons-png.flaticon.com/512/1601/1601145.png",
       commandList: "https://cdn-icons-png.flaticon.com/512/5220/5220369.png",
+    },
+    emojis: {
+      circle_loading: "<a:circle_load:1345297728724402219>",
+      no: "<a:no:1345335740577480796>",
+      arrow_kanan: "<a:arrow_kanan:1345335733702889502>",
+      yes: "<a:yes:1345335737276432395>",
+      discord_loading: "<a:discord_loading:1345335768637374495>",
+      announcement: "<a:announcement:1345335771938426940>",
+      faq: "<a:faq:1345335741651353641>",
+      bell: "<a:bell:1345335778879868958>",
+      giveaway_horn: "<a:giveaway_horn:1345335774681497652>",
+      crown: "<a:crown:1345335754137538623>",
+      yeap: "<a:yeap:1345335258429788160>",
+      nope: "<a:nope:1345325529170968606>",
+      alert: "<a:alert:1345335745463717920>",
     },
   },
 } as const;
 ```
-## 37. Directory: src\database\models\Guild.ts
+## 39. Directory: src\database\models\Guild.ts
 
 ```ts
 import mongoose from "mongoose";
@@ -2892,7 +3234,7 @@ const Guild: mongoose.Model<IGuild> =
 
 export default Guild;
 ```
-## 38. Directory: src\database\models\Reminder.ts
+## 40. Directory: src\database\models\Reminder.ts
 
 ```ts
 import mongoose, { Schema, model, Model, Document } from "mongoose";
@@ -2914,7 +3256,7 @@ const Reminder: Model<IReminder> =
 
 export default Reminder;
 ```
-## 39. Directory: src\env.d.ts
+## 41. Directory: src\env.d.ts
 
 ```ts
 declare namespace NodeJS {
@@ -2929,7 +3271,7 @@ declare namespace NodeJS {
   }
 }
 ```
-## 40. Directory: src\events\interactionCreate.ts
+## 42. Directory: src\events\interactionCreate.ts
 
 ```ts
 import { GuildTextBasedChannel, Interaction } from "discord.js";
@@ -3109,17 +3451,12 @@ export default (client: CustomClient): void => {
   });
 };
 ```
-## 41. Directory: src\events\messageCreate.ts
+## 43. Directory: src\events\messageCreate.ts
 
 ```ts
 import { ChannelType, Message } from "discord.js";
 import { config } from "../config";
-import {
-  colorANSI,
-  createErrorEmbed,
-  loggerBot,
-  parseArgs,
-} from "../utils/Utils";
+import { colorANSI, loggerBot, parseArgs, replyEmbed } from "../utils/Utils";
 import { CustomClient } from "../utils/types";
 
 export default (client: CustomClient): void => {
@@ -3131,7 +3468,7 @@ export default (client: CustomClient): void => {
     if (!message.content.startsWith(config.prefix)) {
       // TODO: custom trigger commands function
       return client.triggers.forEach((command) => {
-        if (message.content.startsWith(command.name)) {
+        if (message.content.toLocaleLowerCase().startsWith(command.name)) {
           command
             .execute(message, message.content.split(" "), client)
             .then(() => loggerBot(`Executed trigger command: ${command.name}`));
@@ -3153,7 +3490,7 @@ export default (client: CustomClient): void => {
         // TODO: handle dm commands
         const dmCommand = client.dmCommands.get(commandName);
         if (!dmCommand) return;
-        await dmCommand.execute(message, args, client);
+        await dmCommand.execute(message as Message<false>, args, client);
         loggerBot(`Executed dm command: ${commandName}`);
         return;
       }
@@ -3161,18 +3498,14 @@ export default (client: CustomClient): void => {
       if (!command) return;
       if (command.requiredPermissions) {
         if (!message.member.permissions.has(command.requiredPermissions))
-          return message.reply({
-            embeds: [
-              createErrorEmbed({
-                message:
-                  "You don't have the required permissions to use this command!",
-                code: "PERMISSIONS_ERROR",
-                status: 403,
-              }),
-            ],
+          return replyEmbed(message, {
+            title:
+              "You don't have the required permissions to use this command!",
+            description: `You need the following permissions: ${command.requiredPermissions}`,
+            type: "error",
           });
       }
-      await command.execute(message, args, client);
+      await command.execute(message as Message<true>, args, client);
       loggerBot(
         `Executed command: ${commandName}`,
         false,
@@ -3180,18 +3513,16 @@ export default (client: CustomClient): void => {
       );
     } catch (error) {
       loggerBot(`Error executing message command: ${error}`, true);
-      const errorEmbed = createErrorEmbed({
-        message: "There was an error executing this command!",
-        code: "COMMAND_ERROR",
-        status: 500,
+      replyEmbed(message, {
+        title: "Error",
+        description: "There was an error executing this command!",
+        type: "error",
       });
-
-      await message.reply({ embeds: [errorEmbed] });
     }
   });
 };
 ```
-## 42. Directory: src\events\ready.ts
+## 44. Directory: src\events\ready.ts
 
 ```ts
 import { ActivityType } from "discord.js";
@@ -3245,7 +3576,7 @@ export default (client: CustomClient): void => {
   });
 };
 ```
-## 43. Directory: src\express.d.ts
+## 45. Directory: src\express.d.ts
 
 ```ts
 namespace Express {
@@ -3254,7 +3585,7 @@ namespace Express {
   }
 }
 ```
-## 44. Directory: src\functions\connectMongoDB.ts
+## 46. Directory: src\functions\connectMongoDB.ts
 
 ```ts
 import mongoose from "mongoose";
@@ -3271,7 +3602,7 @@ export async function connectMongoDB(mongoUri: string) {
     .catch((error) => loggerBot(`MongoDB connection error: ${error}`, true));
 }
 ```
-## 45. Directory: src\functions\loadCommands.ts
+## 47. Directory: src\functions\loadCommands.ts
 
 ```ts
 import { Collection } from "discord.js";
@@ -3285,9 +3616,7 @@ export async function loadCommands<T>(
 ) {
   const folders = fs.readdirSync(dirPath);
   for (const folder of folders) {
-    const commandFiles = fs
-      .readdirSync(`${dirPath}/${folder}`)
-      .filter((file) => file.endsWith(".ts"));
+    const commandFiles = fs.readdirSync(`${dirPath}/${folder}`);
     for (const file of commandFiles) {
       const command = require(`../.${dirPath}/${folder}/${file}`) as T & {
         category?: string;
@@ -3299,7 +3628,11 @@ export async function loadCommands<T>(
       if (command) {
         if (category) command.category = category;
         if (isAdmin !== undefined) command.isAdmin = isAdmin;
-        if (folder == "admin") command.requiredPermissions = "Administrator";
+        if (folder == "admin") {
+          command.requiredPermissions = "Administrator";
+          command.isAdmin = true;
+          command.category = "admin";
+        }
         if (command.name) clientCollection.set(command.name, command);
         if (command.data?.name)
           clientCollection.set(command.data.name, command);
@@ -3308,7 +3641,7 @@ export async function loadCommands<T>(
   }
 }
 ```
-## 46. Directory: src\functions\loadComponents.ts
+## 48. Directory: src\functions\loadComponents.ts
 
 ```ts
 import { Collection } from "discord.js";
@@ -3335,7 +3668,7 @@ export async function loadComponents<T>(
   }
 }
 ```
-## 47. Directory: src\functions\loadContextCommands.ts
+## 49. Directory: src\functions\loadContextCommands.ts
 
 ```ts
 import * as fs from "node:fs";
@@ -3357,7 +3690,7 @@ export function loadContextCommands(
       const commandFiles = fs.readdirSync(`${path}/${category}/${folder}`);
       for (const file of commandFiles) {
         const command =
-          require(`./../commands/context/${category}/${folder}/${file}`) as
+          require(`../commands/context/${category}/${folder}/${file}`) as
             | ContextMessageCommand
             | ContextUserCommand;
         command.category = category == "message" ? "message" : "user";
@@ -3368,7 +3701,7 @@ export function loadContextCommands(
   }
 }
 ```
-## 48. Directory: src\functions\loadEvents.ts
+## 50. Directory: src\functions\loadEvents.ts
 
 ```ts
 import * as path from "path";
@@ -3387,7 +3720,7 @@ export function loadEvents(client: CustomClient) {
   }
 }
 ```
-## 49. Directory: src\functions\loadReminders.ts
+## 51. Directory: src\functions\loadReminders.ts
 
 ```ts
 import Reminder from "../database/models/Reminder";
@@ -3434,7 +3767,7 @@ export async function loadReminders(client: CustomClient) {
   );
 }
 ```
-## 50. Directory: src\functions\serverStatistic.ts
+## 52. Directory: src\functions\serverStatistic.ts
 
 ```ts
 import { Guild } from "discord.js";
@@ -3448,6 +3781,7 @@ export function serverStatistic(guild: Guild) {
     bot: "1127782018021867591",
     rdp: "1128511482720702504",
     date: "1315590533426712596",
+    uptime: "1345284581481381918",
   };
 
   const template = {
@@ -3456,6 +3790,7 @@ export function serverStatistic(guild: Guild) {
     member: "👤 • ⟩ Member: %d",
     bot: "🤖 • ⟩ Bot: %d",
     rdp: "CPU: %d% | RAM: %d / 13.9 GB",
+    uptime: "⏱ • ⟩ Uptime: %d:%d:%d",
   };
 
   const role = {
@@ -3496,16 +3831,33 @@ export function serverStatistic(guild: Guild) {
       .replace("%d", (data.rdp.ram / 1024).toFixed(2).toString())
   );
   getChannel(guild, channelId.date)?.setName(data.date);
+  getChannel(guild, channelId.uptime)?.setName(
+    template.uptime
+      .replace("%d", data.rdp.uptime.days.toString())
+      .replace("%d", data.rdp.uptime.hours.toString())
+      .replace("%d", data.rdp.uptime.minutes.toString())
+  );
+
+  console.log(data);
 }
 
 function getChannel(guild: Guild, channelId: string) {
   return guild.channels.cache.get(channelId);
 }
 
-function getRDPInfo(): { cpu: number; ram: number } {
-  // get cpu usage in percentage and ram usage in MB
-  // using powershell
-
+/**
+ * Gets information about the current RDP session including CPU usage, RAM usage, and system uptime.
+ *
+ * @returns {Object} An object containing system resource information
+ * @returns {number} .cpu - CPU usage as percentage
+ * @returns {number} .ram - Physical RAM in use in MB
+ * @returns {Object} .uptime - System uptime information
+ * @returns {number} .uptime.days - Days system has been running
+ * @returns {number} .uptime.hours - Hours system has been running (excluding days)
+ * @returns {number} .uptime.minutes - Minutes system has been running (excluding hours and days)
+ * @returns {number} .uptime.totalHours - Total hours system has been running
+ */
+function getRDPInfo() {
   try {
     // Import the child_process module to execute PowerShell commands
     const { execSync } = require("child_process");
@@ -3518,9 +3870,34 @@ function getRDPInfo(): { cpu: number; ram: number } {
     const ramCommand = `powershell "(Get-Counter '\\Memory\\Committed Bytes').CounterSamples.CookedValue / 1MB"`;
     const ramUsage = parseFloat(execSync(ramCommand).toString().trim());
 
+    // Simplified uptime commands - execute each separately
+    const bootTimeCommand = `powershell "[Management.ManagementDateTimeConverter]::ToDateTime((Get-WmiObject Win32_OperatingSystem).LastBootUpTime)"`;
+    const bootTimeStr = execSync(bootTimeCommand).toString().trim();
+    const bootTime = new Date(bootTimeStr);
+    const currentTime = new Date();
+
+    // Calculate time difference in milliseconds
+    const diffMs = currentTime.getTime() - bootTime.getTime();
+
+    // Convert to days, hours, minutes
+    const days = Math.floor(diffMs / (24 * 60 * 60 * 1000));
+    const hours = Math.floor(
+      (diffMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000)
+    );
+    const minutes = Math.floor((diffMs % (60 * 60 * 1000)) / (60 * 1000));
+    const totalHours = Math.round((diffMs / (60 * 60 * 1000)) * 100) / 100; // Round to 2 decimal places
+
+    const uptime = {
+      days: days,
+      hours: hours,
+      minutes: minutes,
+      totalHours: totalHours,
+    };
+
     return {
       cpu: cpuUsage,
       ram: ramUsage,
+      uptime: uptime,
     };
   } catch (error) {
     console.error("Error retrieving system information:", error);
@@ -3528,11 +3905,17 @@ function getRDPInfo(): { cpu: number; ram: number } {
     return {
       cpu: -1,
       ram: -1,
+      uptime: {
+        days: -1,
+        hours: -1,
+        minutes: -1,
+        totalHours: -1,
+      },
     };
   }
 }
 ```
-## 51. Directory: src\functions\setupRest.ts
+## 53. Directory: src\functions\setupRest.ts
 
 ```ts
 import { REST, Routes } from "discord.js";
@@ -3561,7 +3944,7 @@ export function setupRest(client: CustomClient, token: string, clientId: string,
     );
 }
 ```
-## 52. Directory: src\functions\startApiServer.ts
+## 54. Directory: src\functions\startApiServer.ts
 
 ```ts
 import * as express from "express";
@@ -3602,7 +3985,7 @@ export function startApiServer(client: CustomClient, apiPort: string | number) {
   });
 }
 ```
-## 53. Directory: src\index.ts
+## 55. Directory: src\index.ts
 
 ```ts
 import { Client, Collection, GatewayIntentBits } from "discord.js";
@@ -3610,6 +3993,7 @@ import * as dotenv from "dotenv";
 import {
   ButtonComponent,
   CustomClient,
+  DMCommand,
   MessageCommand,
   SelectMenuComponent,
   SlashCommand,
@@ -3664,7 +4048,7 @@ loadCommands<TriggerCommand>(triggerCommandsPath, client.triggers);
 
 // Load dm commands
 const dmCommandsPath = "./src/commands/dm";
-loadCommands<MessageCommand>(dmCommandsPath, client.dmCommands);
+loadCommands<DMCommand>(dmCommandsPath, client.dmCommands);
 
 // Load components
 const componentsPath = "./src/components";
@@ -3694,7 +4078,7 @@ client
   .then(() => loggerBot("Bot starting up...", false, colorANSI.FG_BRIGHT_GREEN))
   .catch((error) => console.error(`Login error: ${error}`));
 ```
-## 54. Directory: src\utils\instruction.md
+## 56. Directory: src\utils\instruction.md
 
 ```md
 # System Instructions for Gemini Discord Bot Integration
@@ -3845,7 +4229,7 @@ your code here
 
 Remember: Your entire response will always be delivered, just broken into chunks where necessary. Never sacrifice completeness or quality to fit within the character limit. The chunking system will handle the technical constraints while preserving your full response.
 ```
-## 55. Directory: src\utils\types.ts
+## 57. Directory: src\utils\types.ts
 
 ```ts
 import {
@@ -3879,7 +4263,7 @@ export interface CustomClient extends Client {
   contextCommands: Collection<string, ContextCommand>;
   commands: Collection<string, MessageCommand>;
   triggers: Collection<string, TriggerCommand>;
-  dmCommands: Collection<string, MessageCommand>;
+  dmCommands: Collection<string, DMCommand>;
   buttonComponents: Collection<string, ButtonComponent>;
   selectMenuComponents: Collection<string, SelectMenuComponent>;
 }
@@ -3957,7 +4341,7 @@ export interface SelectMenuComponent {
   ) => Promise<void>;
 }
 ```
-## 56. Directory: src\utils\Utils.ts
+## 58. Directory: src\utils\Utils.ts
 
 ```ts
 import {
@@ -4234,16 +4618,21 @@ function getFooterConfig(
  */
 function getDefaultThumbnail(type?: string): { url: string } | undefined {
   if (type === "error") {
-    return { url: config.media.images.error };
+    return { url: animatedEmojiToUrl(config.media.emojis.nope) };
   }
 
   if (type === "success") {
-    return { url: config.media.images.success };
+    return { url: animatedEmojiToUrl(config.media.emojis.yeap) };
   }
 
   return undefined;
 }
 
+export function animatedEmojiToUrl(emoji: string): string {
+  return `https://cdn.discordapp.com/emojis/${emoji
+    .split(":")[2]
+    .slice(0, -1)}.gif?animated=true`;
+}
 /**
  * Type guard to check if an interaction supports followUp
  */
@@ -4313,6 +4702,219 @@ export enum bgColorANSI {
   BG_BRIGHT_WHITE = 107,
 }
 ```
+# This is my current README.md file
+
+```markdown
+<h1 align="center">🤖 Discord Bot - Erzy.sh 🛒✨</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Made%20with-discord.js-blueviolet?style=for-the-badge&logo=discord" alt="Made with discord.js"/>
+  <img src="https://img.shields.io/badge/Styled%20with-TypeScript-teal?style=for-the-badge&logo=typescript" alt="Styled with TypeScript"/>
+  <img src="https://img.shields.io/badge/Database-MongoDB-green?style=for-the-badge&logo=mongodb" alt="Database MongoDB"/>
+    <img src="https://img.shields.io/badge/API-Google%20Generative%20AI-yellow?style=for-the-badge&logo=google" alt="Google Generative AI"/>
+  <img src="https://img.shields.io/badge/By-Erzy.sh-orange?style=for-the-badge" alt="By Erzy.sh"/>
+</p>
+
+<br/>
+
+👋 Hello everyone! This is a Discord bot created by **[Erzy.sh](https://github.com/Rilaptra)**! 🎉
+
+This bot is designed to assist with Growtopia Lua script sales and includes features like reminders, AI integration, and server statistics. 🤖
+
+---
+
+## 📝 About This Discord Bot 🛍️
+
+This bot is like a digital assistant for the server, primarily focused on Growtopia Lua scripts.🚀 It helps with:
+
+- **Managing commands:** Various command types to interact with the bot. 🤝
+- **Setting and delivering reminders:** Helps users remember tasks. ⏰
+- **Providing information:** Server statistics and help with commands. ℹ️
+- **AI interaction:** Using Google's Gemini for text and image prompts. ✨
+- **LaTeX rendering:** Converting LaTeX formulas to images. ➕
+
+It's all about making server interactions **cooler, more efficient, and definitely more fun!** 😎✨
+
+---
+
+## 🌟 Key Features ✨
+
+This bot has a bunch of cool features:
+
+### 👤 Command Management
+
+- **Slash Commands:** Modern, intuitive commands. ✅
+- **Message Commands:** Traditional, prefix-based commands. ⌨️
+- **Context Menu Commands:** Right-click actions for users and messages. 🖱️
+- **DM Commands:** Commands that work in direct messages. 💬
+- **Trigger Commands:** Commands triggered by specific phrases. 🗣️
+- **Autocomplete:** Suggestions for slash command options. 📝
+
+### 🔔 Reminders
+
+- **Flexible Scheduling:** Set reminders for specific dates/times or relative durations. 📅
+- **Reminder Management:** List and manage your active reminders. 🗂️
+- **DM Delivery:** Reminders are sent directly to the user via DM. ✉️
+- **Persistence:** Reminders are stored in MongoDB, so they persist even if the bot restarts. 💾
+- **Admin Reset:** Admins can reset all reminders. 👮
+
+### ✨ AI Integration (Gemini)
+
+- **Gemini-2.0-Flash Exp:** Uses Google's powerful Gemini model. 🧠
+- **Text and Image Prompts:** Ask questions or provide images for processing. 🖼️
+- **Long Response Handling:** Splits long AI responses into multiple messages. 📄📄📄
+- **Token Usage:** Displays the number of tokens used by the AI. 🪙
+
+### ➕ LaTeX Rendering
+
+- **PNG and SVG:** Generate images of LaTeX formulas in both formats. 🖼️
+- **Message Command:** Use a command to render formulas. ⌨️
+- **Context Menu Integration:** Right-click on messages containing LaTeX to download images.🖱️
+- **Button Interaction:** Interactive way to download.
+
+### 📊 Server Statistics
+
+- **Real-time Tracking:** Monitors member counts, roles, and RDP stats. 📈
+- **Regular Updates:** Updates the statistics every 5 minutes. ⏱️
+- **Dedicated Channels:** Displays stats in specific channels. 📺
+
+### 🗄️ Database (MongoDB)
+
+- **Persistent Storage:** Uses MongoDB to store reminders. 💾
+
+### 🌐 API Server (Express.js)
+
+- **Basic API:** Provides an endpoint for fetching channel information. 📡
+
+### ℹ️ Help Commands
+
+- **Comprehensive Help:** Detailed help for all command types. ❓
+- **Categorization:** Commands are grouped by category (Admin, Member). 🗂️
+- **Command Details:** Shows usage and descriptions for each command. 📝
+- **Select Menu Interaction:** Interactive way to get specific commands.
+
+---
+
+## 🛠️ Technologies Used 💻🚀
+
+This bot is built with modern and powerful technologies:
+
+- **discord.js:** A Node.js library for interacting with the Discord API. 🤖
+- **TypeScript:** Adds static typing to JavaScript for improved code quality and maintainability. ⌨️
+- **Node.js:** JavaScript runtime environment. 🚀
+- **MongoDB:** NoSQL database for storing reminders. 🗄️
+- **Mongoose:** ODM for MongoDB. 🧰
+- **Express.js:** Web framework for the API server. 🌐
+- **axios:** Promise-based HTTP client for making requests. 📡
+- **@google/generative-ai:** Library for interacting with Gemini. ✨
+- **dotenv:** Loads environment variables.
+
+---
+
+## 🚀 Getting Started 👇
+
+1.  **Clone the Repository:**
+
+    ```bash
+    git clone <repository_url>
+    cd <repository_directory>
+    ```
+
+2.  **Install Dependencies:**
+
+    ```bash
+    npm install
+    ```
+
+3.  **Create a `.env` file:**
+
+    Create a `.env` file in the root directory and add the following environment variables:
+
+    ```
+    DISCORD_TOKEN=<your_bot_token>
+    CLIENT_ID=<your_bot_client_id>
+    GUILD_ID=<your_guild_id>
+    MONGODB_URI=<your_mongodb_connection_string>
+    API_PORT=<port_for_api_server>  # Optional, defaults to 3000
+    GEMINI_API_KEY=<your_gemini_api_key>
+    ```
+
+    Replace the placeholders with your actual values.
+
+4.  **Compile TypeScript:**
+
+    ```bash
+    npx tsc
+    ```
+
+5.  **Run the Bot:**
+
+    ```bash
+    node dist/index.js
+    ```
+
+    or
+
+    ```bash
+    npm start
+    ```
+
+---
+
+## 🗂️ Project Structure 📂
+
+```
+discord-bot/
+├── src/
+│   ├── api/                # Express.js API endpoints
+│   │   ├── channel/        # Channel-related endpoints
+│   │   └── database/       # Database-related endpoints (placeholder)
+│   ├── commands/           # Discord command handlers
+│   │   ├── context/        # Context menu commands
+│   │   ├── dm/             # DM commands
+│   │   ├── message/        # Message commands
+│   │   ├── slash/          # Slash commands
+│   │   └── trigger/        # Trigger commands
+│   ├── components/         # Interactive component handlers
+│   │   ├── buttons/        # Button components
+│   │   └── selectMenus/    # Select menu components
+│   ├── database/           # Database models and connection
+│   │   └── models/         # Mongoose models (Guild, Reminder)
+│   ├── events/             # Discord event handlers
+│   ├── functions/          # Utility functions
+│   ├── utils/              # Utility types and functions
+│   │   ├── types.ts        # TypeScript types
+│   │   ├── Utils.ts        # Utility functions (date, string, logging, embeds)
+│   │   └── instruction.md  # system instruction
+│   ├── config.ts           # Configuration settings
+│   ├── env.d.ts            # Environment variable declarations
+│   ├── express.d.ts        # Express Request interface extension
+│   └── index.ts            # Main entry point
+├── package.json            # npm package file
+└── README.md               # This file!
+```
+
+---
+
+## 🤝 Contributions Welcome! 🙏
+
+Contributions are very welcome! If you have a cool feature idea, find a bug, or want to help develop the bot, feel free to:
+
+1.  **Fork** the repository.
+2.  Create a new **branch** for your feature or bug fix.
+3.  Implement your changes and **commit** with clear and descriptive messages.
+4.  Create a **Pull Request**!
+
+---
+
+## 🧑‍🎓 Developer 😎
+
+Created by:
+
+- **Erzy.sh** (**[Rilaptra](https://github.com/Rilaptra)**)
+
+```
+
 # Tasks
 - create the README.md file from the given directory and the given code inside the file above
 FYI: the README.md file will be created in the root directory, and the author of this repository is Erzy.sh
