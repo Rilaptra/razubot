@@ -6,6 +6,7 @@ declare namespace NodeJS {
     MONGODB_URI: string;
     API_PORT: string;
     GEMINI_API_KEY: string;
+    RPC_CLIENT_ID: string | undefined;
     // Add other environment variables here if you have them
   }
 }

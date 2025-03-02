@@ -1,5 +1,6 @@
 import { Client, Collection, GatewayIntentBits } from "discord.js";
 import * as dotenv from "dotenv";
+import "./rpc";
 import {
   ButtonComponent,
   CustomClient,
