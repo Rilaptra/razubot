@@ -1,10 +1,25 @@
-import { SlashCommandBuilder, EmbedBuilder, APIEmbedField } from "discord.js";
+import {
+  SlashCommandBuilder,
+  EmbedBuilder,
+  APIEmbedField,
+  ApplicationIntegrationType,
+  InteractionContextType,
+} from "discord.js";
 import { SlashCommand } from "../../../utils/types";
 import { loggerBot, colorANSI, replyEmbed } from "../../../utils/Utils";
 import { config } from "../../../config";
 
 export = {
   data: new SlashCommandBuilder()
+    .setIntegrationTypes([
+      ApplicationIntegrationType.GuildInstall,
+      ApplicationIntegrationType.UserInstall,
+    ])
+    .setContexts([
+      InteractionContextType.BotDM,
+      InteractionContextType.Guild,
+      InteractionContextType.PrivateChannel,
+    ])
     .setName("help")
     .setDescription("Shows all available commands")
     .addStringOption((option) =>

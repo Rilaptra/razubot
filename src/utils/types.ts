@@ -75,7 +75,7 @@ export interface SlashCommand {
 export interface ContextCommand {
   data: ContextMenuCommandBuilder;
   category?: "message" | "user";
-  isAdmin: boolean;
+  isAdmin?: boolean;
 }
 export interface ContextMessageCommand extends ContextCommand {
   execute: (

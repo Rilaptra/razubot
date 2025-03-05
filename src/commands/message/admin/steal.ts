@@ -35,6 +35,7 @@ export = {
         thumbnail: {
           url: loadingEmojiUrl,
         },
+        editReply: true,
         description: `Stealing... ${args.indexOf(arg) + 1}/${arg.length}`,
       });
       if (arg.startsWith("<a:") || arg.startsWith("<:")) {

@@ -1,4 +1,4 @@
-import { ActivityType } from "discord.js";
+import { Activity, ActivityType, PresenceManager } from "discord.js";
 import { colorANSI, loggerBot } from "../utils/Utils";
 import { config } from "../config";
 import { loadReminders } from "../functions/loadReminders";
@@ -14,12 +14,16 @@ export default (client: CustomClient): void => {
       colorANSI.FG_BRIGHT_CYAN
     );
 
+    // const rpAssets: RawRichPresenceAssets = {};
+    // const rp = new RichPresenceAssets(rpActivity, rpAssets);
+
     client.user.setPresence({
       status: "online",
       activities: [
         {
           name: `command ${config.prefix}help for help`,
           type: ActivityType.Playing,
+          state: "EshMarket Bot",
         },
       ],
     });

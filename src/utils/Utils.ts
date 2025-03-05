@@ -95,6 +95,7 @@ interface ReplyEmbedOptions {
   description?: string;
   followUp?: boolean;
   onlySend?: boolean;
+  onlyEmbed?: boolean;
   color?: number;
   type?: EmbedType;
   fields?: APIEmbedField[];
@@ -127,6 +128,7 @@ interface ReplyEmbedOptions {
  * @param options.followUp - When true, sends as a follow-up message (only for applicable interactions)
  * @param options.editReply - When true, edits the original reply instead of sending a new one
  * @param options.onlySend - When true, sends a message to the channel without replying to the interaction
+ * @param options.onlyEmbed - When true, returns the embed object instead of sending a message
  *
  * @returns Promise resolving to the sent message, interaction response, or void
  * @throws Error if incompatible options are provided or if interaction doesn't support reply
@@ -134,7 +136,7 @@ interface ReplyEmbedOptions {
 export async function replyEmbed(
   baseType: Message | BaseInteraction,
   options: ReplyEmbedOptions
-): Promise<Message | InteractionResponse | void> {
+): Promise<Message | InteractionResponse | APIEmbed | void> {
   const {
     title,
     description,
@@ -149,12 +151,18 @@ export async function replyEmbed(
     footer,
     url,
     editReply = false,
+    onlyEmbed = false,
   } = options;
 
   // Validate options
-  if (onlySend && followUp) {
-    throw new Error(
-      "Cannot use both onlySend and followUp options simultaneously"
+  const exclusiveOptions = [onlyEmbed, editReply, onlySend, followUp].filter(
+    (option) => option === true
+  );
+
+  if (exclusiveOptions.length > 1) {
+    loggerBot(
+      "Invalid Option: Only one of 'onlyEmbed', 'editReply', 'onlySend', or 'followUp' options can be true.",
+      true
     );
   }
 
@@ -171,6 +179,10 @@ export async function replyEmbed(
     image,
     author,
   };
+
+  if (onlyEmbed) {
+    return embed;
+  }
 
   // Handle different interaction types and reply strategies
   try {
@@ -199,7 +211,7 @@ export async function replyEmbed(
       return await baseType.reply({ embeds: [embed] });
     }
 
-    throw new Error("Interaction does not support reply functionality");
+    loggerBot("Interaction does not support reply functionality", true);
   } catch (error) {
     console.error("Failed to send embed reply:", error);
     throw error;

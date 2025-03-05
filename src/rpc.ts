@@ -17,7 +17,6 @@ const setActivity = () => {
     largeImageKey:
       "https://cdn.discordapp.com/icons/1110517120074256434/041780514a8b19f7a2472a43127ac9f5.webp",
     largeImageText: "Erzy.sh Server",
-
     buttons: [
       {
         label: "Discord Server",
@@ -33,17 +32,8 @@ const setActivity = () => {
 
 // Login to Discord RPC
 rpc.on("ready", () => {
-  loggerBot(
-    "RPC connected successfully! (Websocket)",
-    false,
-    colorANSI.FG_BRIGHT_CYAN
-  );
   setActivity();
-
-  // Update activity every 15 seconds
-  setInterval(() => {
-    setActivity();
-  }, 15000);
+  loggerBot("Activity updated successfully!", false, colorANSI.FG_BRIGHT_CYAN);
 });
 
 if (!process.env.RPC_CLIENT_ID) {
