@@ -16,6 +16,7 @@ export const config = {
       circle_loading: "<a:circle_load:1345297728724402219>",
       no: "<a:no:1345335740577480796>",
       arrow_kanan: "<a:arrow_kanan:1345335733702889502>",
+      arrow_kiri: "<a:arrow_kiri:1347561148811317351>",
       yes: "<a:yes:1345335737276432395>",
       discord_loading: "<a:discord_loading:1345335768637374495>",
       announcement: "<a:announcement:1345335771938426940>",

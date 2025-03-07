@@ -1,4 +1,4 @@
-import { Client, Collection, GatewayIntentBits } from "discord.js";
+import { Client, Collection, GatewayIntentBits, Partials } from "discord.js";
 import * as dotenv from "dotenv";
 import "./rpc";
 import {
@@ -28,7 +28,10 @@ const client: CustomClient = new Client({
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.MessageContent,
     GatewayIntentBits.DirectMessages,
+    GatewayIntentBits.GuildMessageReactions,
+    GatewayIntentBits.DirectMessageReactions,
   ],
+  partials: [Partials.Channel],
 }) as CustomClient;
 
 client.slashCommands = new Collection();

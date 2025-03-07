@@ -4,6 +4,10 @@ import {
   APIEmbedField,
   ApplicationIntegrationType,
   InteractionContextType,
+  ButtonBuilder,
+  ActionRowBuilder,
+  ButtonStyle,
+  ComponentType,
 } from "discord.js";
 import { SlashCommand } from "../../../utils/types";
 import { loggerBot, colorANSI, replyEmbed } from "../../../utils/Utils";
@@ -101,45 +105,42 @@ export = {
       });
     }
 
-    const fields: APIEmbedField[] = [];
-
     const commandsArray = Array.from(client.slashCommands.values());
-
-    const adminCommands = commandsArray.filter(
-      (command: SlashCommand) => command.category === "admin"
+    const categorizedCommands = commandsArray.reduce(
+      (acc, command: SlashCommand) => {
+        const category = command.category ?? "uncategorized"; // Default to 'uncategorized'
+        if (!acc[category]) {
+          acc[category] = [];
+        }
+        acc[category].push(command);
+        return acc;
+      },
+      {} as Record<string, SlashCommand[]>
     );
-    if (adminCommands.length > 0) {
-      fields.push({
-        name: "👮‍♂️ Admin Commands",
-        value: "***This command is only available to admins*** 🤫",
-      });
-      fields.push(
-        ...adminCommands.map((command: SlashCommand) => ({
-          name: `/${command.data.name} 🔥`,
-          value: `- Usage: \`/${command.data.name}\` ${command.data.options
-            .map((option) => {
-              const optionJson = option.toJSON();
-              if (optionJson.required) {
-                return `<${optionJson.name}>`;
-              }
-              return `[${optionJson.name}](optional)`;
-            })
-            .join(" ")}\n - ***${command.data.description}*** 💬`,
-        }))
-      );
-    }
 
-    const memberCommands = commandsArray.filter(
-      (command: SlashCommand) => command.category === "member"
-    );
-    if (memberCommands.length > 0) {
-      fields.push({
-        name: "👥 Member Commands",
-        value: "***These command is available for all members*** 🎉",
-      });
+    const categories = Object.keys(categorizedCommands);
+    let currentPageIndex = 0;
+
+    const generateEmbed = (index: number) => {
+      const category = categories[index];
+      const commandsInCategory = categorizedCommands[category];
+      const fields: APIEmbedField[] = [];
+
+      if (category === "admin") {
+        fields.push({
+          name: "👮‍♂️ Admin Commands",
+          value: "***This command is only available to admins*** 🤫",
+        });
+      } else if (category === "member") {
+        fields.push({
+          name: "👥 Member Commands",
+          value: "***These command is available for all members*** 🎉",
+        });
+      }
+
       fields.push(
-        ...memberCommands.map((command: SlashCommand) => ({
-          name: `/${command.data.name} 💻`,
+        ...commandsInCategory.map((command: SlashCommand) => ({
+          name: `/${command.data.name} ${category === "admin" ? "🔥" : "💻"}`,
           value: `- Usage: \`/${command.data.name} ${command.data.options
             .map((option) => {
               const optionJson = option.toJSON();
@@ -148,24 +149,89 @@ export = {
               }
               return `[${optionJson.name}](optional)`;
             })
-            .join(" ")} \`\n - ***${command.data.description}*** 🤔`,
-          inline: true,
+            .join(" ")} \`\n - ***${command.data.description}*** ${
+            category === "admin" ? "💬" : "🤔"
+          }`,
+          inline: category === "member",
         }))
       );
-    }
 
-    await replyEmbed(interaction, {
-      title: "📚 Command List",
-      description: "Here are all available commands: 🎉",
-      fields,
-      color: 0x00ffff,
-      footer: {
-        text: `Requested by ${interaction.user.username} 👋`,
-        icon_url: interaction.user.displayAvatarURL(),
-      },
-      thumbnail: {
-        url: config.media.images.commandList,
-      },
+      return new EmbedBuilder()
+        .setTitle("📚 Command List")
+        .setDescription(
+          `Page ${index + 1}/${
+            categories.length
+          } - Categories: ${categories.join(", ")}`
+        )
+        .addFields(fields)
+        .setColor(0x00ffff)
+        .setFooter({
+          text: `Requested by ${interaction.user.username} 👋`,
+          iconURL: interaction.user.displayAvatarURL() || undefined,
+        })
+        .setThumbnail(config.media.images.commandList);
+    };
+
+    const prevButton = new ButtonBuilder()
+      .setCustomId("prev")
+      .setLabel("Previous")
+      .setStyle(ButtonStyle.Primary)
+      .setDisabled(currentPageIndex === 0);
+
+    const nextButton = new ButtonBuilder()
+      .setCustomId("next")
+      .setLabel("Next")
+      .setStyle(ButtonStyle.Primary)
+      .setDisabled(currentPageIndex === categories.length - 1);
+
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      prevButton,
+      nextButton
+    );
+
+    const reply = await interaction.reply({
+      embeds: [generateEmbed(currentPageIndex)],
+      components: [row],
+    });
+
+    const collector = reply.createMessageComponentCollector({
+      componentType: ComponentType.Button,
+      time: 60000,
+    });
+
+    collector.on("collect", async (i) => {
+      if (i.user.id !== interaction.user.id) {
+        return i.reply({
+          content: "Kamu tidak bisa menggunakan tombol ini!",
+          ephemeral: true,
+        });
+      }
+
+      if (i.customId === "prev") {
+        currentPageIndex--;
+      } else if (i.customId === "next") {
+        currentPageIndex++;
+      }
+
+      prevButton.setDisabled(currentPageIndex === 0);
+      nextButton.setDisabled(currentPageIndex === categories.length - 1);
+
+      await i.update({
+        embeds: [generateEmbed(currentPageIndex)],
+        components: [row],
+      });
+    });
+
+    collector.on("end", () => {
+      try {
+        interaction.editReply({ components: [] });
+      } catch (error) {
+        loggerBot(
+          `Error editing reply on collector end: ${error}`,
+          true,
+          colorANSI.FG_RED
+        );
+      }
     });
 
     loggerBot(

@@ -1,4 +1,14 @@
-import { APIEmbedField, Collection, GuildEmoji, Message } from "discord.js";
+import {
+  ActionRowBuilder,
+  APIEmbedField,
+  ButtonBuilder,
+  ButtonStyle,
+  Collection,
+  GuildEmoji,
+  InteractionCollector,
+  Message,
+  MessageComponentInteraction,
+} from "discord.js";
 import { config } from "../../../config";
 import { MessageCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
@@ -38,17 +48,68 @@ const sendEmojiList = async (
     });
   }
 
-  const fieldChunks = chunkFields(emojiFields, 25);
-  for (let i = 0; i < fieldChunks.length; i++) {
-    replyEmbed(message, {
+  const fieldChunks = chunkFields(emojiFields, 5);
+  let currentPage = 0;
+
+  const generateEmbed = (pageIndex: number) => {
+    return {
       title: `${titlePrefix} Emojis ${
-        fieldChunks.length > 1 ? `(Part ${i + 1}/${fieldChunks.length})` : ""
+        fieldChunks.length > 1
+          ? `(Page ${pageIndex + 1}/${fieldChunks.length})`
+          : ""
       }`,
-      fields: fieldChunks[i],
+      fields: fieldChunks[pageIndex],
       color: 0x00ff00,
-      ...(i > 0 ? { onlySend: true } : {}),
+    };
+  };
+
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId("prev")
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji(config.media.emojis.arrow_kiri)
+      .setDisabled(currentPage === 0),
+    new ButtonBuilder()
+      .setCustomId("next")
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji(config.media.emojis.arrow_kanan)
+      .setDisabled(currentPage === fieldChunks.length - 1)
+  );
+
+  const embedMessage = await message.reply({
+    embeds: [generateEmbed(currentPage)],
+    components: [row],
+  });
+
+  if (!embedMessage) return;
+
+  const collector = embedMessage.createMessageComponentCollector({
+    filter: (i: MessageComponentInteraction) =>
+      i.customId === "prev" ||
+      (i.customId === "next" && i.user.id === message.author.id),
+    time: 60000,
+  });
+
+  collector.on("collect", async (i) => {
+    if (i.customId === "prev" && currentPage > 0) {
+      currentPage--;
+    } else if (i.customId === "next" && currentPage < fieldChunks.length - 1) {
+      currentPage++;
+    }
+
+    row.components[0].setDisabled(currentPage === 0);
+    row.components[1].setDisabled(currentPage === fieldChunks.length - 1);
+
+    await i.update({
+      embeds: [generateEmbed(currentPage)],
+      components: [row],
     });
-  }
+  });
+
+  collector.on("end", () => {
+    if (!embedMessage.editable) return;
+    embedMessage.edit({ components: [] }).catch(() => {});
+  });
 };
 
 const displayEmojiDetails = async (

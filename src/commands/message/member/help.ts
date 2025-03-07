@@ -1,100 +1,340 @@
-import { Message, EmbedBuilder, APIEmbedField } from "discord.js";
+import {
+  Message,
+  EmbedBuilder,
+  APIEmbedField,
+  ButtonBuilder,
+  ButtonStyle,
+  ActionRowBuilder,
+} from "discord.js";
 import { MessageCommand } from "../../../utils/types";
 import { config } from "../../../config";
-import { replyEmbed } from "../../../utils/Utils";
+import { loggerBot, replyEmbed } from "../../../utils/Utils";
 
 export = {
   name: "help",
-  description: "Shows all available commands",
-  usage: "help [command](optional)",
+  description: "Shows all available commands with pagination",
+  usage: "help [command/category](optional)",
   category: "member",
-  execute: async (message, args, client) => {
+  execute: async (message: Message, args, client) => {
+    if (!message.channel.isTextBased()) return;
+    if (!message.channel.isSendable())
+      return loggerBot(`Cannot send message in ${message.channel.name}`, true);
+    const commandsArray = Array.from(client.commands.values());
+    const categories = [
+      ...new Set(commandsArray.map((cmd) => cmd.category || "uncategorized")),
+    ].sort();
+    const generateCategoryEmbed = (
+      category: string,
+      cmds: MessageCommand[],
+      page: number,
+      totalPages: number
+    ) => {
+      const fields: APIEmbedField[] = [];
+      fields.push({
+        name: `**${category.toUpperCase()} Commands**`,
+        value: `Page ${page} of ${totalPages}`,
+      });
+      fields.push(
+        ...cmds.map((command: MessageCommand) => ({
+          name: `${config.prefix}${command.name}`,
+          value: `- Usage: \`${config.prefix}${command.usage}\`\n - ***${command.description}***`,
+          inline: true,
+        }))
+      );
+
+      return new EmbedBuilder()
+        .setTitle(
+          `${
+            config.media.emojis.faq
+          } **Command List - ${category.toUpperCase()}** ${
+            config.media.emojis.faq
+          }`
+        )
+        .setDescription(
+          `Here are all available commands in the **${category.toUpperCase()}** category: ${
+            config.media.emojis.yeap
+          }`
+        )
+        .addFields(fields)
+        .setColor(0x00ffff)
+        .setFooter({
+          text: `Requested by ${message.author.username} | Page ${page} of ${totalPages}`,
+          iconURL: message.author.displayAvatarURL() || "",
+        })
+        .setThumbnail(config.media.images.commandList);
+    };
+
     if (args.length > 0) {
-      const command = client.commands.get(args[0]);
-      if (!command) {
+      const query = args[0].toLowerCase();
+      const command = client.commands.get(query);
+      if (command) {
+        return replyEmbed(message, {
+          title: `${config.media.emojis.alert} Command Information: **${query}** ${config.media.emojis.alert}`,
+          description: `Here's the detailed information you requested! 📜🔍`,
+          fields: [
+            {
+              name: `${config.media.emojis.arrow_kanan} **Usage**`,
+              value: `\`${config.prefix}${command.usage}\``,
+              inline: true,
+            },
+            {
+              name: `${config.media.emojis.arrow_kanan} **Description**`,
+              value: `${command.description} 🚀`,
+              inline: true,
+            },
+          ],
+          footer: {
+            text: `Have a great day! ${config.media.emojis.yeap}`,
+            icon_url: client.user?.displayAvatarURL() || "",
+          },
+          color: 0x00ffff,
+          thumbnail: {
+            url: config.media.images.commandList,
+          },
+        });
+      }
+
+      if (
+        query !== "uncategorized" &&
+        query !== "admin" &&
+        query !== "member"
+      ) {
         return replyEmbed(message, {
           title: `Command Not Found ${config.media.emojis.nope}`,
-          description: `The command \`${args[0]}\` does not exist ${config.media.emojis.alert}. Try \`${config.prefix}help\` to see all available commands.`,
+          description: `The command \`${query}\` does not exist ${config.media.emojis.alert}. Try \`${config.prefix}help\` to see all available commands.`,
           type: "error",
         });
       }
+      if (categories.includes(query)) {
+        const category = query;
+        const categoryCommands = commandsArray
+          .filter((cmd) => cmd.category === category)
+          .sort((a, b) => a.name.localeCompare(b.name));
+        if (categoryCommands.length === 0) {
+          return replyEmbed(message, {
+            title: `No commands in category ${category}`,
+            description: `There are no commands in the category \`${category}\`.`,
+            type: "error",
+          });
+        }
+
+        const commandPages: EmbedBuilder[] = [];
+        const commandsPerPage = 5;
+        const totalPages = Math.ceil(categoryCommands.length / commandsPerPage);
+
+        for (let i = 0; i < totalPages; i++) {
+          const cmdsForPage = categoryCommands.slice(
+            i * commandsPerPage,
+            (i + 1) * commandsPerPage
+          );
+          commandPages.push(
+            generateCategoryEmbed(category, cmdsForPage, i + 1, totalPages)
+          );
+        }
+
+        let currentPageIndex = 0;
+        const prevButton = new ButtonBuilder()
+          .setCustomId("prev")
+          .setStyle(ButtonStyle.Secondary)
+          .setDisabled(currentPageIndex === 0)
+          .setEmoji(config.media.emojis.arrow_kiri);
+
+        const nextButton = new ButtonBuilder()
+          .setCustomId("next")
+          .setStyle(ButtonStyle.Secondary)
+          .setDisabled(currentPageIndex === commandPages.length - 1)
+          .setEmoji(config.media.emojis.arrow_kanan);
+
+        const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+          prevButton,
+          nextButton
+        );
+
+        const helpMessage = await message.channel.send({
+          embeds: [commandPages[currentPageIndex]],
+          components: commandPages.length > 1 ? [row] : [],
+        });
+
+        if (commandPages.length > 1) {
+          const collector = helpMessage.createMessageComponentCollector({
+            filter: (i) =>
+              (i.customId === "prev" || i.customId === "next") &&
+              i.user.id === message.author.id,
+            time: 60000,
+          });
+
+          collector.on("collect", async (i) => {
+            if (i.customId === "next") {
+              currentPageIndex = (currentPageIndex + 1) % commandPages.length;
+            } else if (i.customId === "prev") {
+              currentPageIndex =
+                (currentPageIndex - 1 + commandPages.length) %
+                commandPages.length;
+            }
+            prevButton.setDisabled(currentPageIndex === 0);
+            nextButton.setDisabled(
+              currentPageIndex === commandPages.length - 1
+            );
+            row.setComponents(prevButton, nextButton);
+
+            await i.update({
+              embeds: [commandPages[currentPageIndex]],
+              components: [row],
+            });
+          });
+
+          collector.on("end", () => {
+            if (helpMessage) {
+              prevButton.setDisabled(true);
+              nextButton.setDisabled(true);
+              row.setComponents(prevButton, nextButton);
+              helpMessage.edit({ components: [row] }).catch((error) => {
+                loggerBot(
+                  `Error editing help message on collector end: ${error}`,
+                  true
+                );
+              });
+            }
+          });
+        }
+        return;
+      }
+
       return replyEmbed(message, {
-        title: `${config.media.emojis.alert} Command Information: **${args[0]}** ${config.media.emojis.alert}`,
-        description: `Here's the detailed information you requested! 📜🔍`,
-        fields: [
-          {
-            name: `${config.media.emojis.arrow_kanan} **Usage**`,
-            value: `\`${config.prefix}${command.usage}\``,
-            inline: true,
-          },
-          {
-            name: `${config.media.emojis.arrow_kanan} **Description**`,
-            value: `${command.description} 🚀`,
-            inline: true,
-          },
-        ],
-        footer: {
-          text: `Have a great day! ${config.media.emojis.yeap}`,
-          icon_url: client.user?.displayAvatarURL() || "",
-        },
-        color: 0x00ffff,
-        thumbnail: {
-          url: config.media.images.commandList,
-        },
+        title: `Command/Category Not Found ${config.media.emojis.nope}`,
+        description: `The command or category \`${query}\` does not exist ${config.media.emojis.alert}. Try \`${config.prefix}help\` to see all available commands and categories.`,
+        type: "error",
       });
     }
 
-    const fields: APIEmbedField[] = [];
+    const categoryPages: { [category: string]: EmbedBuilder[] } =
+      categories.reduce((pages, category) => {
+        const cmds = commandsArray
+          .filter((cmd) => cmd.category === category)
+          .sort((a, b) => a.name.localeCompare(b.name));
+        if (cmds.length > 0) {
+          const commandEmbedPages: EmbedBuilder[] = [];
+          const commandsPerPage = 5;
+          const totalPages = Math.ceil(cmds.length / commandsPerPage);
+          for (let i = 0; i < totalPages; i++) {
+            const cmdsForPage = cmds.slice(
+              i * commandsPerPage,
+              (i + 1) * commandsPerPage
+            );
+            commandEmbedPages.push(
+              generateCategoryEmbed(category, cmdsForPage, i + 1, totalPages)
+            );
+          }
+          pages[category] = commandEmbedPages;
+        }
+        return pages;
+      }, {} as { [category: string]: EmbedBuilder[] });
 
-    const commandsArray = Array.from(client.commands.values());
+    if (Object.keys(categoryPages).length === 0) {
+      return replyEmbed(message, {
+        title: "No commands available",
+        description: "There are no commands available to display.",
+        type: "error",
+      });
+    }
 
-    const adminCommands = commandsArray.filter(
-      (command: MessageCommand) =>
-        command.category === "admin" || command.requiredPermissions
+    let currentCategoryIndex = 0;
+    let currentPageIndex = 0;
+    const categoryKeys = Object.keys(categoryPages).sort();
+    let currentCategory = categoryKeys[currentCategoryIndex];
+    let currentPages = categoryPages[currentCategory];
+    let currentPage = currentPages[currentPageIndex];
+
+    const prevButton = new ButtonBuilder()
+      .setCustomId("prev")
+      .setStyle(ButtonStyle.Secondary)
+      .setDisabled(currentPageIndex === 0 && currentCategoryIndex === 0)
+      .setEmoji(config.media.emojis.arrow_kiri);
+
+    const nextButton = new ButtonBuilder()
+      .setCustomId("next")
+      .setStyle(ButtonStyle.Secondary)
+      .setDisabled(
+        currentPageIndex === currentPages.length - 1 &&
+          currentCategoryIndex === categoryKeys.length - 1
+      )
+      .setEmoji(config.media.emojis.arrow_kanan);
+
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      prevButton,
+      nextButton
     );
-    if (adminCommands.length > 0) {
-      fields.push({
-        name: `${config.media.emojis.crown} **Admin Commands**`,
-        value: `***This command is only available to admins***`,
+
+    let helpMessage: Message;
+    try {
+      helpMessage = await message.channel.send({
+        embeds: [currentPage],
+        components: categoryKeys.length > 0 ? [row] : [],
       });
-      fields.push(
-        ...adminCommands.map((command: MessageCommand) => ({
-          name: `${config.prefix}${command.name}`,
-          value: `- Usage: \`${config.prefix}${command.usage}\`\n - ***${command.description}***`,
-          inline: true,
-        }))
-      );
+    } catch (error) {
+      loggerBot(`Error sending help message: ${error}`, true);
+      return;
     }
 
-    const memberCommands = commandsArray.filter(
-      (command: MessageCommand) => command.category === "member"
-    );
-    if (memberCommands.length > 0) {
-      fields.push({
-        name: `${config.media.emojis.yeap} **Member Commands**`,
-        value: `***These command is available for all members***`,
+    if (categoryKeys.length > 0) {
+      const collector = helpMessage.createMessageComponentCollector({
+        filter: (i) =>
+          (i.customId === "prev" || i.customId === "next") &&
+          i.user.id === message.author.id,
+        time: 120000,
       });
-      fields.push(
-        ...memberCommands.map((command: MessageCommand) => ({
-          name: `${config.prefix}${command.name}`,
-          value: `- Usage: \`${config.prefix}${command.usage}\`\n - ***${command.description}***`,
-          inline: true,
-        }))
-      );
-    }
 
-    await replyEmbed(message, {
-      title: `${config.media.emojis.faq} **Command List** ${config.media.emojis.faq}`,
-      description: `Here are all available commands: ${config.media.emojis.yeap}`,
-      fields,
-      color: 0x00ffff,
-      footer: {
-        text: `Requested by ${message.author.username}`,
-        icon_url: message.author.displayAvatarURL() || "",
-      },
-      thumbnail: {
-        url: config.media.images.commandList,
-      },
-    });
+      collector.on("collect", async (i) => {
+        if (i.customId === "next") {
+          if (currentPageIndex < currentPages.length - 1) {
+            currentPageIndex++;
+          } else if (currentCategoryIndex < categoryKeys.length - 1) {
+            currentCategoryIndex++;
+            currentCategory = categoryKeys[currentCategoryIndex];
+            currentPages = categoryPages[currentCategory];
+            currentPageIndex = 0;
+          }
+        } else if (i.customId === "prev") {
+          if (currentPageIndex > 0) {
+            currentPageIndex--;
+          } else if (currentCategoryIndex > 0) {
+            currentCategoryIndex--;
+            currentCategory = categoryKeys[currentCategoryIndex];
+            currentPages = categoryPages[currentCategory];
+            currentPageIndex = currentPages.length - 1;
+          }
+        }
+
+        currentPage = currentPages[currentPageIndex];
+
+        prevButton.setDisabled(
+          currentPageIndex === 0 && currentCategoryIndex === 0
+        );
+        nextButton.setDisabled(
+          currentPageIndex === currentPages.length - 1 &&
+            currentCategoryIndex === categoryKeys.length - 1
+        );
+        row.setComponents(prevButton, nextButton);
+
+        await i.update({
+          embeds: [currentPage],
+          components: [row],
+        });
+      });
+
+      collector.on("end", () => {
+        if (helpMessage) {
+          prevButton.setDisabled(true);
+          nextButton.setDisabled(true);
+          row.setComponents(prevButton, nextButton);
+          helpMessage.edit({ components: [row] }).catch((error) => {
+            loggerBot(
+              `Error editing help message on collector end: ${error}`,
+              true
+            );
+          });
+        }
+      });
+    }
   },
 } as MessageCommand;

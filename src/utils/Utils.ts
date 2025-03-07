@@ -294,10 +294,30 @@ function getDefaultThumbnail(type?: string): { url: string } | undefined {
   return undefined;
 }
 
+/**
+ * Extracts data from a string in the format `<a:name:id>`
+ * where `<a` is the animated indicator, `name` is the name of the
+ * emoji, and `id` is the ID of the emoji.
+ *
+ * @param emojiOrEmojis - The string to extract data from
+ * @returns An object with `animated`, `name`, and `id` properties, or
+ *   `null` if the string is not in the correct format
+ */
+export function extractEmojiData(emojiOrEmojis: string): EmojiData | null {
+  if (!emojiOrEmojis.startsWith("<")) return null;
+  const [animated, name, id] = emojiOrEmojis.split(":");
+  return { animated: animated === "<a", name, id: id?.slice(0, -1) };
+}
+
+type EmojiData = {
+  animated: boolean;
+  name: string;
+  id: string | undefined;
+};
 export function animatedEmojiToUrl(emoji: string): string {
-  return `https://cdn.discordapp.com/emojis/${emoji
-    .split(":")[2]
-    .slice(0, -1)}.gif?animated=true`;
+  return `https://cdn.discordapp.com/emojis/${
+    extractEmojiData(emoji)?.id
+  }.gif?animated=true`;
 }
 /**
  * Type guard to check if an interaction supports followUp

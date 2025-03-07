@@ -1,9 +1,119 @@
 import { MessageCommand } from "../../../utils/types";
 import { GoogleGenerativeAI, InlineDataPart } from "@google/generative-ai";
 import axios from "axios";
-import { Message } from "discord.js";
-import { replyEmbed } from "../../../utils/Utils";
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  Colors,
+  EmbedBuilder,
+  Message,
+  MessageComponentInteraction,
+} from "discord.js";
+import { animatedEmojiToUrl, replyEmbed } from "../../../utils/Utils";
 import { readFileSync } from "fs";
+import { config } from "../../../config";
+
+const chunkText = (text: string, chunkSize: number): string[] => {
+  return text.match(/[\s\S]{1,4096}/g) || [];
+};
+
+const generateEmbedPage = (
+  chunks: string[],
+  pageIndex: number,
+  totalPages: number,
+  totalTokens: number | undefined
+): EmbedBuilder => {
+  const embed = new EmbedBuilder()
+    .setDescription(chunks[pageIndex])
+    .setColor(Colors.Green)
+    .setFooter({
+      text: `Gemini-2.0-Flash Exp ${
+        totalPages > 1 ? `(${pageIndex + 1}/${totalPages})` : ""
+      } ${totalTokens ? `| ${totalTokens} tokens` : ""}`,
+      iconURL:
+        "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
+    });
+  return embed;
+};
+
+const sendPaginatedResponse = async (
+  message: Message<true>,
+  responseText: string,
+  totalTokens: number | undefined,
+  processingReply: Message<true> | null
+) => {
+  const chunks = chunkText(responseText, 4096);
+  if (chunks.length === 0) {
+    if (processingReply) await processingReply.delete();
+    return replyEmbed(message, {
+      title: "Error",
+      description: "Respon AI kosong.",
+      color: Colors.Yellow,
+      footer: {
+        text: "Gemini-2.0-Flash Exp",
+        icon_url: animatedEmojiToUrl(config.media.emojis.discord_loading),
+      },
+      editReply: true,
+    });
+  }
+
+  let currentPage = 0;
+  const totalPages = chunks.length;
+
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId("prev")
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji(config.media.emojis.arrow_kiri)
+      .setDisabled(true),
+    new ButtonBuilder()
+      .setCustomId("next")
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji(config.media.emojis.arrow_kanan)
+      .setDisabled(totalPages <= 1)
+  );
+  if (processingReply) await processingReply.delete();
+
+  const embedMessage = await message.reply({
+    embeds: [generateEmbedPage(chunks, currentPage, totalPages, totalTokens)],
+    components: totalPages > 1 ? [row] : [],
+  });
+
+  if (!embedMessage) return;
+
+  if (totalPages > 1) {
+    const collector = embedMessage.createMessageComponentCollector({
+      filter: (i: MessageComponentInteraction) =>
+        (i.customId === "prev" || i.customId === "next") &&
+        i.user.id === message.author.id,
+      time: 5 * 60000,
+    });
+
+    collector.on("collect", async (i) => {
+      if (i.customId === "prev" && currentPage > 0) {
+        currentPage--;
+      } else if (i.customId === "next" && currentPage < totalPages - 1) {
+        currentPage++;
+      }
+
+      row.components[0].setDisabled(currentPage === 0);
+      row.components[1].setDisabled(currentPage === totalPages - 1);
+
+      await i.update({
+        embeds: [
+          generateEmbedPage(chunks, currentPage, totalPages, totalTokens),
+        ],
+        components: [row],
+      });
+    });
+
+    collector.on("end", () => {
+      if (!embedMessage.editable) return;
+      embedMessage.edit({ components: [] }).catch(() => {});
+    });
+  }
+};
 
 export = {
   name: "ai",
@@ -14,15 +124,18 @@ export = {
       return message.reply("Harap masukkan teks yang ingin dijawab!");
 
     if (!process.env.GEMINI_API_KEY) return message.reply("API key not found!");
-    const processingReply = await replyEmbed(message, {
+    const processingReply = (await replyEmbed(message, {
       title: "Memproses permintaan AI...",
       color: 0xffff00,
+      thumbnail: {
+        url: animatedEmojiToUrl(config.media.emojis.discord_loading),
+      },
       footer: {
         text: "Gemini-2.0-Flash Exp",
         icon_url:
           "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
       },
-    });
+    })) as Message<true>;
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     const model = genAI.getGenerativeModel({
@@ -32,81 +145,45 @@ export = {
 
     const prompt = args.join(" ");
     const imageParts = await getMedia(message);
-
     try {
       const result = await model.generateContent([prompt, ...imageParts]);
       let responseText = result.response.text();
-      if (processingReply) await processingReply.delete();
+      const totalTokens = result.response.usageMetadata?.totalTokenCount;
+
       if (!responseText) {
+        if (processingReply) await processingReply.delete();
         return replyEmbed(message, {
           title: "Error",
           description: "Tidak menerima respon AI.",
-          color: 0xff0000,
+          color: Colors.Yellow,
           footer: {
             text: "Gemini-2.0-Flash Exp",
-            icon_url:
-              "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
+            icon_url: animatedEmojiToUrl(config.media.emojis.discord_loading),
           },
           editReply: true,
         });
       }
 
       if (responseText.length <= 4096) {
+        if (processingReply) await processingReply.delete();
         replyEmbed(message, {
           title: "",
           description: responseText,
-          color: 0x00ff00,
+          color: Colors.Green,
           footer: {
-            text: `Gemini-2.0-Flash Exp | ${result.response.usageMetadata?.totalTokenCount} tokens`,
+            text: `Gemini-2.0-Flash Exp | ${totalTokens} tokens`,
             icon_url:
               "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
           },
           editReply: true,
         });
       } else {
-        const chunks = responseText.match(/[\s\S]{1,4096}/g) || [];
-        if (chunks.length > 0) {
-          await replyEmbed(message, {
-            title: "",
-            description: chunks[0],
-            color: 0x00ff00,
-            footer: {
-              text: `Gemini-2.0-Flash Exp (1/${chunks.length}) | ${result.response.usageMetadata?.totalTokenCount} tokens`,
-              icon_url:
-                "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
-            },
-            editReply: true,
-          });
-          for (let i = 1; i < chunks.length; i++) {
-            await message.channel.send({
-              embeds: [
-                {
-                  description: chunks[i],
-                  color: 0x00ff00,
-                  footer: {
-                    text: `Gemini-2.0-Flash Exp (${i + 1}/${chunks.length}) | ${
-                      result.response.usageMetadata?.totalTokenCount
-                    } tokens`,
-                    icon_url:
-                      "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
-                  },
-                },
-              ],
-            });
-          }
-        } else {
-          replyEmbed(message, {
-            title: "Error",
-            description: "Respon AI terlalu panjang dan tidak dapat dibagi.",
-            color: 0xff0000,
-            footer: {
-              text: "Gemini-2.0-Flash Exp",
-              icon_url:
-                "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
-            },
-            editReply: true,
-          });
-        }
+        sendPaginatedResponse(
+          message,
+          responseText,
+          totalTokens,
+          processingReply
+        );
       }
     } catch (error: any) {
       if (processingReply) await processingReply.delete();
