@@ -1,5 +1,11 @@
 import { GuildTextBasedChannel, Interaction } from "discord.js";
-import { colorANSI, loggerBot, replyEmbed, toColorANSI } from "../utils/Utils";
+import {
+  animatedEmojiToUrl,
+  colorANSI,
+  loggerBot,
+  replyEmbed,
+  toColorANSI,
+} from "../utils/Utils";
 import {
   ContextMessageCommand,
   ContextUserCommand,
@@ -118,7 +124,7 @@ export default (client: CustomClient): void => {
                 "There was an error executing this context menu command!",
               color: 0xff0000,
               thumbnail: {
-                url: config.media.images.error,
+                url: animatedEmojiToUrl(config.media.emojis.alert),
               },
               timestamp: new Date().toISOString(),
             },
@@ -135,8 +141,7 @@ export default (client: CustomClient): void => {
           : interaction.customId
       );
 
-      if (!button)
-        return loggerBot(`Button not found: ${interaction.customId}`, true);
+      if (!button) return;
       try {
         await button.execute(interaction, client);
       } catch (error) {

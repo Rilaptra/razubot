@@ -1,32 +1,48 @@
-import { Message } from "discord.js";
+import { Colors, APIEmbed } from "discord.js";
 import Reminder from "../../../database/models/Reminder";
+import { MessageCommand } from "../../../utils/types";
 import {
   animatedEmojiToUrl,
   loggerBot,
   replyEmbed,
 } from "../../../utils/Utils";
-import { MessageCommand } from "../../../utils/types";
 import { config } from "../../../config";
 
 export = {
   name: "reminder",
   description: "Set a reminder",
-  usage: "reminder <hour> <minute> <second> <task> [date (DD/MM/YY)](optional)",
-  category: "member",
-  execute: async (message: Message, args: string[]) => {
-    const hours = parseInt(args[0]);
-    const minutes = parseInt(args[1]);
-    const seconds = parseInt(args[2]);
-    const task = args[3];
-    const dateString = args[4] || "";
-    let reminderDate;
-    if (isNaN(hours) || isNaN(minutes) || isNaN(seconds) || !task)
-      return await replyEmbed(message, {
+  usage: "<hour> <minute> <second> <task> [date (DD/MM/YY)]",
+  example: "10 30 00 Do laundry 25/12/24",
+  execute: async (message, args, client) => {
+    if (args.length < 4) {
+      return replyEmbed(message, {
         title: "Invalid arguments",
         type: "error",
         description:
           "Usage: `reminder <hour> <minute> <second> <task> [date (DD/MM/YY)](optional)`",
       });
+    }
+
+    const hours = parseInt(args[0]);
+    const minutes = parseInt(args[1]);
+    const seconds = parseInt(args[2]);
+    const task = args
+      .slice(3, args.length - (args.length > 6 ? 3 : 0))
+      .join(" ");
+    const dateString =
+      args.length > 6
+        ? args.slice(-1)[0]
+        : args.length === 6
+        ? args.slice(-1)[0]
+        : undefined;
+
+    if (isNaN(hours) || isNaN(minutes) || isNaN(seconds)) {
+      return message.reply(
+        "Invalid time format. Please use numbers for hour, minute, and second."
+      );
+    }
+
+    let reminderDate;
     if (dateString) {
       const [day, month, year] = dateString.split("/").map(Number);
       reminderDate = new Date(
@@ -37,7 +53,6 @@ export = {
         minutes,
         seconds
       );
-      // Basic validation (not as robust as moment)
       if (
         isNaN(reminderDate.getTime()) ||
         day < 1 ||
@@ -46,10 +61,7 @@ export = {
         month > 12 ||
         year < 0
       ) {
-        return await replyEmbed(message, {
-          title: "Invalid date format",
-          type: "error",
-        });
+        return message.reply("Invalid date format. Please use DD/MM/YY.");
       }
     } else {
       const now = new Date();
@@ -72,52 +84,46 @@ export = {
     });
 
     setTimeout(async () => {
-      const user = await message.client.users.fetch(reminder.user);
+      const user = await client.users.fetch(reminder.user);
       loggerBot(`Sending reminder to ${user.username}`);
       user.send({
         embeds: [
           {
             thumbnail: {
-              url: "https://cdn-icons-png.flaticon.com/512/1792/1792931.png",
+              url: animatedEmojiToUrl(config.media.emojis.announcement),
             },
-            title: "🔔 Reminder Notification 🔔",
-            description: `# 🎉 Task: **${reminder.task}** 🚀\n\n### 🗓️ Don't forget to complete your task on time! 🕒\n\n***🌟 Keep up the great work! 🌟***`,
+            title: `${config.media.emojis.bell} Reminder Notification! ${config.media.emojis.bell}`,
+            description: `- Task: \n\`\`\`${
+              reminder.task
+            }**\`\`\`\n- Task is due <t:${Math.floor(
+              reminderDate.getTime() / 1000
+            )}:R>!`,
             footer: {
-              text: message.client.user?.username || "",
-              icon_url: message.client.user?.displayAvatarURL(),
+              text: user?.username || "",
+              icon_url: user?.displayAvatarURL(),
             },
             timestamp: new Date().toISOString(),
-            color: 0xffff00,
+            color: Colors.Yellow,
           },
         ],
       });
       await Reminder.deleteOne({ _id: reminder._id });
     }, reminderDate.getTime() - Date.now());
 
-    await replyEmbed(message, {
-      title: "Reminder Set!",
-      fields: [
-        {
-          name: "Task",
-          value: `\`\`\`${task || "(No task provided)"}\`\`\``,
-          inline: true,
-        },
-        {
-          name: "Time",
-          value: `\`\`\`${reminderDate.toLocaleString()}\`\`\``,
-          inline: true,
-        },
-        {
-          name: "Time",
-          value: `<t:${Math.floor(reminderDate.getTime() / 1000)}:R>`,
-          inline: true,
-        },
+    await message.reply({
+      embeds: [
+        (await replyEmbed(message, {
+          title: "Reminder set",
+          description: `- Reminder set for ${new Date(
+            reminderDate
+          ).toLocaleString()} (<t:${Math.floor(
+            reminderDate.getTime() / 1000
+          )}:R>)\n- Task: ${task || "(No task provided)"}`,
+          type: "success",
+          footer: "user",
+          onlyEmbed: true,
+        })) as APIEmbed,
       ],
-      color: 0x00ff00,
-      thumbnail: {
-        url: animatedEmojiToUrl(config.media.emojis.bell),
-      },
-      footer: "user",
     });
   },
 } as MessageCommand;

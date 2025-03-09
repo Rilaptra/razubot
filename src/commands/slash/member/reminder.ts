@@ -1,10 +1,30 @@
-import { SlashCommandBuilder } from "discord.js";
+import {
+  APIEmbed,
+  ApplicationIntegrationType,
+  Colors,
+  InteractionContextType,
+  SlashCommandBuilder,
+} from "discord.js";
 import Reminder from "../../../database/models/Reminder";
 import { SlashCommand } from "../../../utils/types";
-import { loggerBot } from "../../../utils/Utils";
+import {
+  animatedEmojiToUrl,
+  loggerBot,
+  replyEmbed,
+} from "../../../utils/Utils";
+import { config } from "../../../config";
 
 export = {
   data: new SlashCommandBuilder()
+    .setIntegrationTypes(
+      ApplicationIntegrationType.GuildInstall,
+      ApplicationIntegrationType.UserInstall
+    )
+    .setContexts(
+      InteractionContextType.BotDM,
+      InteractionContextType.Guild,
+      InteractionContextType.PrivateChannel
+    )
     .setName("reminder")
     .setDescription("Set a reminder")
     .addNumberOption((option) =>
@@ -37,7 +57,7 @@ export = {
         date.setDate(today.getDate() + i);
 
         const day = date.getDate().toString().padStart(2, "0");
-        const month = (date.getMonth() + 1).toString().padStart(2, "0"); // Month is 0-indexed
+        const month = (date.getMonth() + 1).toString().padStart(2, "0");
         const year = date.getFullYear().toString().slice(-2);
 
         const formattedDate = `${day}/${month}/${year}`;
@@ -74,7 +94,6 @@ export = {
         minutes,
         seconds
       );
-      // Basic validation (not as robust as moment)
       if (
         isNaN(reminderDate.getTime()) ||
         day < 1 ||
@@ -116,16 +135,20 @@ export = {
         embeds: [
           {
             thumbnail: {
-              url: "https://cdn-icons-png.flaticon.com/512/1792/1792931.png",
+              url: animatedEmojiToUrl(config.media.emojis.announcement),
             },
-            title: "🔔 Reminder Notification 🔔",
-            description: `# 🎉 Task: **${reminder.task}** 🚀\n\n### 🗓️ Don't forget to complete your task on time! 🕒\n\n***🌟 Keep up the great work! 🌟***`,
+            title: `${config.media.emojis.bell} Reminder Notification! ${config.media.emojis.bell}`,
+            description: `- Task: \n\`\`\`${
+              reminder.task
+            }**\`\`\`\n- Task is due <t:${Math.floor(
+              reminderDate.getTime() / 1000
+            )}:R>!`,
             footer: {
-              text: client.user?.username || "",
-              icon_url: client.user?.displayAvatarURL(),
+              text: user?.username || "",
+              icon_url: user?.displayAvatarURL(),
             },
             timestamp: new Date().toISOString(),
-            color: 0xffff00,
+            color: Colors.Yellow,
           },
         ],
       });
@@ -134,35 +157,17 @@ export = {
 
     await interaction.reply({
       embeds: [
-        {
-          title: "Reminder Set!",
-          fields: [
-            {
-              name: "Task",
-              value: `\`\`\`${task || "(No task provided)"}\`\`\``,
-              inline: true,
-            },
-            {
-              name: "Time",
-              value: `\`\`\`${reminderDate.toLocaleString()}\`\`\``,
-              inline: true,
-            },
-            {
-              name: "Time",
-              value: `<t:${Math.floor(reminderDate.getTime() / 1000)}:R>`,
-              inline: true,
-            },
-          ],
-          color: 0x00ff00,
-          thumbnail: {
-            url: `https://cdn-icons-png.flaticon.com/512/1792/1792931.png`,
-          },
-          footer: {
-            text: "Don't forget!",
-            icon_url: interaction.user.displayAvatarURL(),
-          },
-          timestamp: new Date().toISOString(),
-        },
+        (await replyEmbed(interaction, {
+          title: "Reminder set",
+          description: `- Reminder set for ${new Date(
+            reminderDate
+          ).toLocaleString()} (<t:${Math.floor(
+            reminderDate.getTime() / 1000
+          )}:R>)\n- Task: ${task || "(No task provided)"}`,
+          type: "success",
+          footer: "user",
+          onlyEmbed: true,
+        })) as APIEmbed,
       ],
       ephemeral: true,
     });

@@ -25,7 +25,11 @@ async function linkContainImage(urls: string[]): Promise<string[]> {
 }
 
 export = {
-  data: new ContextMenuCommandBuilder().setName("Extract Images").setType(3),
+  data: new ContextMenuCommandBuilder()
+    .setName("Extract Images")
+    .setType(3)
+    .setContexts([0, 1, 2])
+    .setIntegrationTypes([0, 1]),
   execute: async (interaction, client) => {
     const { attachments, embeds } = interaction.targetMessage;
     const imageUrls = [];

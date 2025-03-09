@@ -4,6 +4,7 @@ import { config } from "../config";
 import { loadReminders } from "../functions/loadReminders";
 import { CustomClient } from "../utils/types";
 import { serverStatistic } from "../functions/serverStatistic";
+import { loadTimers } from "../functions/loadTimer";
 
 export default (client: CustomClient): void => {
   client.on("ready", async () => {
@@ -36,6 +37,9 @@ export default (client: CustomClient): void => {
 
     // load reminders and timeouts
     await loadReminders(client);
+
+    // load timer
+    await loadTimers(client);
 
     // load server statistic
     const serverFunc = async () => {

@@ -5,6 +5,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ActionRowBuilder,
+  Colors,
 } from "discord.js";
 import { MessageCommand } from "../../../utils/types";
 import { config } from "../../../config";
@@ -31,13 +32,15 @@ export = {
     ) => {
       const fields: APIEmbedField[] = [];
       fields.push({
-        name: `**${category.toUpperCase()} Commands**`,
-        value: `Page ${page} of ${totalPages}`,
+        name: `${
+          config.media.emojis.crown
+        } • ⟩ **${category.toUpperCase()} Commands**`,
+        value: `**Prefix: "\`${config.prefix}<command>\`"** (_Page [${page}/${totalPages}]_)`,
       });
       fields.push(
         ...cmds.map((command: MessageCommand) => ({
-          name: `${config.prefix}${command.name}`,
-          value: `- Usage: \`${config.prefix}${command.usage}\`\n - ***${command.description}***`,
+          name: `${config.media.emojis.arrow_kanan} \`${config.prefix}${command.name}\``,
+          value: `- ***${command.description}***\n - Usage: \`${config.prefix}${command.usage}\``,
           inline: true,
         }))
       );
@@ -50,13 +53,8 @@ export = {
             config.media.emojis.faq
           }`
         )
-        .setDescription(
-          `Here are all available commands in the **${category.toUpperCase()}** category: ${
-            config.media.emojis.yeap
-          }`
-        )
         .addFields(fields)
-        .setColor(0x00ffff)
+        .setColor(Colors.Green)
         .setFooter({
           text: `Requested by ${message.author.username} | Page ${page} of ${totalPages}`,
           iconURL: message.author.displayAvatarURL() || "",

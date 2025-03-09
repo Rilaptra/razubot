@@ -5,7 +5,6 @@ import { CustomClient } from "../utils/types";
 
 export default (client: CustomClient): void => {
   client.on("messageCreate", async (message: Message) => {
-    console.log(message.content);
     if (message.author.bot) {
       // TODO: webhook detector function
       return;
@@ -26,7 +25,6 @@ export default (client: CustomClient): void => {
     const args = parseArgs(message.content);
     const commandName = args.shift()?.toLowerCase();
     if (!commandName) return;
-    console.log(commandName);
     try {
       if (
         !message.member ||

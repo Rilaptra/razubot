@@ -30,8 +30,19 @@ export interface CustomClient extends Client {
   commands: Collection<string, MessageCommand>;
   triggers: Collection<string, TriggerCommand>;
   dmCommands: Collection<string, DMCommand>;
+  timer: Collection<string, UserTimerData>;
   buttonComponents: Collection<string, ButtonComponent>;
   selectMenuComponents: Collection<string, SelectMenuComponent>;
+}
+
+export interface TimerData {
+  name: string;
+  cycle: number[];
+}
+export interface UserTimerData extends TimerData {
+  currentCycle: number;
+  seconds: number[];
+  user: string;
 }
 
 export type MessageCommand = CommandOptions & {

@@ -41,6 +41,7 @@ client.triggers = new Collection();
 client.dmCommands = new Collection();
 client.buttonComponents = new Collection();
 client.selectMenuComponents = new Collection();
+client.timer = new Collection();
 
 // Load events
 loadEvents(client);
