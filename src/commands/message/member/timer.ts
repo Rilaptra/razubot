@@ -121,6 +121,14 @@ export = {
         );
       return;
     }
+    if (client.timer.get(message.author.id)) {
+      return replyEmbed(message, {
+        title: "Timer already set",
+        description: "You already have a timer set. Please stop it first.",
+        type: "error",
+        footer: "user",
+      });
+    }
 
     const method = timerMethods[args[0]];
     if (!method)
@@ -134,14 +142,6 @@ export = {
         type: "error",
         footer: "user",
       });
-
-    function calctotalminutes(current: number, cycle: number[]) {
-      let total = 0;
-      for (let i = 0; i < current; i++) {
-        total += cycle[i];
-      }
-      return total;
-    }
 
     const userTimer: UserTimerData = {
       name: method.name,
@@ -157,7 +157,9 @@ export = {
 
     //set timer and send dm message to author if the interval reached
     client.timer.set(message.author.id, userTimer);
-    const usertimerdata = await UserTimer.create(userTimer);
+    const usertimerdata =
+      (await UserTimer.findOne({ user: message.author.id })) ||
+      (await UserTimer.create(userTimer));
     setIntervalTimer(usertimerdata, client);
 
     return replyEmbed(message, {
