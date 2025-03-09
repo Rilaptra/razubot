@@ -45,7 +45,9 @@ export = {
         {
           name: `${config.media.emojis.arrow_kanan} Uptime`,
           value: `<t:${Math.floor(
-            typeof client.uptime === "number" ? client.uptime / 1000 : 0
+            typeof client.uptime === "number"
+              ? (Date.now() - client.uptime) / 1000
+              : 0
           )}:R>`,
           inline: true,
         },

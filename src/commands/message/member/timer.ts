@@ -9,6 +9,10 @@ import { config } from "../../../config";
 import UserTimer from "../../../database/models/UserTimerData";
 import { MessageCommand, TimerData, UserTimerData } from "../../../utils/types";
 import { animatedEmojiToUrl, replyEmbed } from "../../../utils/Utils";
+import {
+  sendUserTimerMessage,
+  setIntervalTimer,
+} from "../../../functions/loadTimer";
 // aku akan menggunakan ini sebagai pengatur timer metode belajae, teknik pomodoro, dan teknik ultradian
 const timerMethods: Record<string, TimerData> = {
   pomodoro: {
@@ -54,13 +58,7 @@ export = {
               {
                 name: "Current Cycle",
                 value: `Time to ${
-                  userTimer.name === "pomodoro"
-                    ? userTimer.cycle[userTimer.currentCycle] === 25
-                      ? "WORK"
-                      : "REST"
-                    : userTimer.cycle[userTimer.currentCycle] === 90
-                    ? "WORK"
-                    : "REST"
+                  userTimer.currentCycle % 2 == 0 ? "WORK" : "REST"
                 } [${userTimer.currentCycle}/${userTimer.cycle.length}]`,
                 inline: true,
               },
@@ -96,7 +94,7 @@ export = {
           filter: (i) => i.user.id === message.author.id,
           time: 60000,
         })
-        .then((i) => {
+        .then(async (i) => {
           if (i.customId === "stop_timer") {
             client.timer.delete(message.author.id);
             UserTimer.deleteOne({
@@ -104,14 +102,15 @@ export = {
             });
             reply.edit({
               embeds: [
-                replyEmbed(message, {
+                (await replyEmbed(message, {
                   title: "Timer Stopped",
                   description: "Timer has been stopped by user.",
                   type: "success",
                   footer: "user",
                   onlyEmbed: true,
-                }) as APIEmbed,
+                })) as APIEmbed,
               ],
+              components: [],
             });
           }
         })
@@ -158,53 +157,8 @@ export = {
 
     //set timer and send dm message to author if the interval reached
     client.timer.set(message.author.id, userTimer);
-    await UserTimer.create(userTimer);
-
-    userTimer.seconds.forEach((s, i) => {
-      setTimeout(() => {
-        if (i === userTimer.cycle.length - 1) {
-          UserTimer.deleteOne({
-            user: message.author.id,
-          });
-        }
-        client.timer.set(message.author.id, {
-          ...userTimer,
-          currentCycle: i,
-        });
-        UserTimer.findOneAndUpdate(
-          { user: message.author.id },
-          { currentCycle: i }
-        );
-        message.author.send({
-          embeds: [
-            {
-              title: `${
-                userTimer.name === "pomodoro"
-                  ? userTimer.cycle[i] === 25
-                    ? "Work"
-                    : "Rest"
-                  : userTimer.cycle[i] === 90
-                  ? "Work"
-                  : "Rest"
-              }`,
-              description: `${
-                userTimer.name === "pomodoro"
-                  ? userTimer.cycle[i] === 25
-                    ? "Time to work"
-                    : "Time to rest"
-                  : userTimer.cycle[i] === 90
-                  ? "Time to work"
-                  : "Time to rest"
-              }`,
-              color: Colors.Yellow,
-              thumbnail: {
-                url: animatedEmojiToUrl(config.media.emojis.bell),
-              },
-            },
-          ],
-        });
-      }, s - Date.now());
-    });
+    const usertimerdata = await UserTimer.create(userTimer);
+    setIntervalTimer(usertimerdata, client);
 
     return replyEmbed(message, {
       title: "Timer set",

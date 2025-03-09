@@ -3,6 +3,7 @@ import { GoogleGenerativeAI, InlineDataPart } from "@google/generative-ai";
 import axios from "axios";
 import {
   ActionRowBuilder,
+  APIEmbed,
   ButtonBuilder,
   ButtonStyle,
   Colors,
@@ -41,20 +42,23 @@ const sendPaginatedResponse = async (
   message: Message<true>,
   responseText: string,
   totalTokens: number | undefined,
-  processingReply: Message<true> | null
+  processingReply: Message<true>
 ) => {
   const chunks = chunkText(responseText, 4096);
   if (chunks.length === 0) {
-    if (processingReply) await processingReply.delete();
-    return replyEmbed(message, {
-      title: "Error",
-      description: "Respon AI kosong.",
-      color: Colors.Yellow,
-      footer: {
-        text: "Gemini-2.0-Flash Exp",
-        icon_url: animatedEmojiToUrl(config.media.emojis.discord_loading),
-      },
-      editReply: true,
+    return processingReply.edit({
+      embeds: [
+        (await replyEmbed(processingReply, {
+          title: "Error",
+          description: "Respon AI kosong.",
+          color: Colors.Yellow,
+          footer: {
+            text: "Gemini-2.0-Flash Exp",
+            icon_url: animatedEmojiToUrl(config.media.emojis.discord_loading),
+          },
+          onlyEmbed: true,
+        })) as APIEmbed,
+      ],
     });
   }
 
@@ -73,9 +77,8 @@ const sendPaginatedResponse = async (
       .setEmoji(config.media.emojis.arrow_kanan)
       .setDisabled(totalPages <= 1)
   );
-  if (processingReply) await processingReply.delete();
 
-  const embedMessage = await message.reply({
+  const embedMessage = await processingReply.edit({
     embeds: [generateEmbedPage(chunks, currentPage, totalPages, totalTokens)],
     components: totalPages > 1 ? [row] : [],
   });
@@ -165,17 +168,20 @@ export = {
       }
 
       if (responseText.length <= 4096) {
-        if (processingReply) await processingReply.delete();
-        replyEmbed(message, {
-          title: "",
-          description: responseText,
-          color: Colors.Green,
-          footer: {
-            text: `Gemini-2.0-Flash Exp | ${totalTokens} tokens`,
-            icon_url:
-              "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
-          },
-          editReply: true,
+        processingReply.edit({
+          embeds: [
+            (await replyEmbed(processingReply, {
+              title: "",
+              description: responseText,
+              color: Colors.Green,
+              footer: {
+                text: `Gemini-2.0-Flash Exp | ${totalTokens} tokens`,
+                icon_url:
+                  "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
+              },
+              onlyEmbed: true,
+            })) as APIEmbed,
+          ],
         });
       } else {
         sendPaginatedResponse(
@@ -186,10 +192,8 @@ export = {
         );
       }
     } catch (error: any) {
-      if (processingReply) await processingReply.delete();
-
       console.error("Error during AI request:", error);
-      replyEmbed(message, {
+      replyEmbed(processingReply, {
         title: "Error",
         description: "Terjadi kesalahan saat memproses permintaan AI.",
         color: 0xff0000,
