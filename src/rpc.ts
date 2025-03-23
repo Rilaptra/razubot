@@ -1,6 +1,9 @@
-import "dotenv/config";
 import * as DiscordRPC from "discord-rpc";
 import { colorANSI, loggerBot } from "./utils/Utils";
+import * as dotenv from "dotenv";
+dotenv.config();
+
+const clientId = process.env.RPC_CLIENT_ID || "YOUR_CLIENT_ID_HERE";
 
 // Initialize RPC with Websocket
 const rpc = new DiscordRPC.Client({ transport: "ipc" });
@@ -36,12 +39,11 @@ rpc.on("ready", () => {
   loggerBot("Activity updated successfully!", false, colorANSI.FG_BRIGHT_CYAN);
 });
 
-if (!process.env.RPC_CLIENT_ID) {
-  loggerBot("RPC_CLIENT_ID tidak ditemukan!", true, colorANSI.FG_BRIGHT_RED);
-  process.exit(1);
+if (!clientId) {
+  throw new Error("RPC_CLIENT_ID tidak ditemukan!");
 }
 rpc
-  .login({ clientId: process.env.RPC_CLIENT_ID })
+  .login({ clientId: clientId })
   .then(() => loggerBot("RPC Login Success!", false, colorANSI.FG_BRIGHT_GREEN))
   .catch((err) => {
     loggerBot(`Login Failed: ${err}`, true, colorANSI.FG_BRIGHT_RED);

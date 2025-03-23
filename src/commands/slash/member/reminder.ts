@@ -21,8 +21,8 @@ export = {
       ApplicationIntegrationType.UserInstall
     )
     .setContexts(
-      InteractionContextType.BotDM,
       InteractionContextType.Guild,
+      InteractionContextType.BotDM,
       InteractionContextType.PrivateChannel
     )
     .setName("reminder")

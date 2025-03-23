@@ -18,6 +18,50 @@ import {
   MessageEditOptions,
 } from "discord.js";
 import { config } from "../config";
+import { InlineDataPart } from "@google/generative-ai";
+import axios from "axios";
+
+/**
+ * Given a message, this function will recursively fetch all the attachments
+ * from the message and its referenced message, convert them to inline data
+ * parts, and return an array of these inline data parts.
+ *
+ * @param message The message to fetch attachments from
+ * @returns An array of inline data parts
+ */
+export async function getMedia(
+  message: Message<true>
+): Promise<InlineDataPart[]> {
+  if (message.attachments.size === 0) {
+    if (message.reference) {
+      if (!message.reference.messageId) return [];
+      const msg = await message.channel.messages.fetch(
+        message.reference.messageId
+      );
+      return getMedia(msg);
+    }
+  }
+  const mediaParts: InlineDataPart[] = [];
+  for (const attachment of message.attachments.values()) {
+    try {
+      const response = await axios.get(attachment.url, {
+        responseType: "arraybuffer",
+      });
+      const buffer = Buffer.from(response.data);
+      const mimeType = attachment.contentType || "application/octet-stream";
+
+      mediaParts.push({
+        inlineData: {
+          data: buffer.toString("base64"),
+          mimeType: mimeType,
+        },
+      });
+    } catch (error) {
+      console.error("Error fetching attachment:", error);
+    }
+  }
+  return mediaParts;
+}
 
 export function formatDate(date: Date): string {
   return date.toLocaleDateString("en-US", {
@@ -65,11 +109,7 @@ export function colorizeTextTerminal(
   return ansiColor + boldCode + text + "\x1b[0m";
 }
 
-export function loggerBot(
-  message: any,
-  isError = false,
-  customColor?: number
-): void {
+export function loggerBot(message: any, isError = false, customColor?: number) {
   console.log(
     `[${colorizeTextTerminal(
       formatDate(new Date()),
@@ -85,6 +125,7 @@ export function loggerBot(
         : customColor || colorANSI.FG_BRIGHT_YELLOW
     )}`
   );
+  return null;
 }
 
 type EmbedType = "success" | "error" | undefined;

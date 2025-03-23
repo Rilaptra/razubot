@@ -9,10 +9,7 @@ import { config } from "../../../config";
 import UserTimer from "../../../database/models/UserTimerData";
 import { MessageCommand, TimerData, UserTimerData } from "../../../utils/types";
 import { animatedEmojiToUrl, replyEmbed } from "../../../utils/Utils";
-import {
-  sendUserTimerMessage,
-  setIntervalTimer,
-} from "../../../functions/loadTimer";
+import { setIntervalTimer } from "../../../functions/loadTimer";
 // aku akan menggunakan ini sebagai pengatur timer metode belajae, teknik pomodoro, dan teknik ultradian
 const timerMethods: Record<string, TimerData> = {
   pomodoro: {
@@ -97,7 +94,7 @@ export = {
         .then(async (i) => {
           if (i.customId === "stop_timer") {
             client.timer.delete(message.author.id);
-            UserTimer.deleteOne({
+            await UserTimer.deleteOne({
               user: message.author.id,
             });
             reply.edit({

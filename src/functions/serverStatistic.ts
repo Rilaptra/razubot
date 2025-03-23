@@ -65,8 +65,6 @@ export function serverStatistic(guild: Guild) {
       .replace("%d", data.rdp.uptime.hours.toString())
       .replace("%d", data.rdp.uptime.minutes.toString())
   );
-
-  console.log(data);
 }
 
 function getChannel(guild: Guild, channelId: string) {

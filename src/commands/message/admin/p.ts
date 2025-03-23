@@ -43,9 +43,9 @@ export = {
 \`\`\`
 > <a:arrow_kanan:1345335733702889502> Or, get creative! (¬‿¬)
 \`\`\`
-+rep @erzysh :100: S̶c̶r̶i̶p̶t̶ ̶i̶s̶ ̶F̶I̶R̶E̶!̶  🔥🔥
++rep @erzysh 💯 S̶c̶r̶i̶p̶t̶ ̶i̶s̶ ̶F̶I̶R̶E̶!̶  🔥🔥
 \`\`\`
-> ### <a:pin:1345335735598972989> We can't wait to see your rep! (づ｡◕‿‿◕｡)づ <a:pin:1345335735598972989>`
+> ### <a:pin:1345372882368200725> We can't wait to see your rep! (づ｡◕‿‿◕｡)づ <a:pin:1345372882368200725>`
     );
   },
 } as MessageCommand;

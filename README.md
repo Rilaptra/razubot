@@ -1,4 +1,4 @@
-<h1 align="center">🤖 Discord Bot - Erzy.sh 🛒✨</h1>
+<h1 align="center">🤖 Razu Bot - Erzy.sh 🛒✨</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Made%20with-discord.js-blueviolet?style=for-the-badge&logo=discord" alt="Made with discord.js"/>
@@ -65,6 +65,14 @@ This bot has a bunch of cool features:
 - **Context Menu Integration:** Right-click on messages containing LaTeX to download images.🖱️
 - **Button Interaction:** Interactive way to download.
 
+### 🕒 Timer
+
+- **Pomodoro and Ultradian Techniques:** Support for popular time management methods.
+- **Configurable Cycles:** Define work and rest intervals.
+- **Persistent Timers:** Timers persist across bot restarts.
+- **User-Specific Timers:** Each user can have their own timer running.
+- **DM Notifications:** Get notified when it's time to switch between work and rest.
+
 ### 📊 Server Statistics
 
 - **Real-time Tracking:** Monitors member counts, roles, and RDP stats. 📈
@@ -100,6 +108,7 @@ This bot is built with modern and powerful technologies:
 - **Express.js:** Web framework for the API server. 🌐
 - **axios:** Promise-based HTTP client for making requests. 📡
 - **@google/generative-ai:** Library for interacting with Gemini. ✨
+- **discord-rpc:** Enables Discord Rich Presence for the bot.
 - **dotenv:** Loads environment variables.
 
 ---
@@ -130,6 +139,7 @@ This bot is built with modern and powerful technologies:
     MONGODB_URI=<your_mongodb_connection_string>
     API_PORT=<port_for_api_server>  # Optional, defaults to 3000
     GEMINI_API_KEY=<your_gemini_api_key>
+    RPC_CLIENT_ID=<your_rpc_client_id> # Optional, for Discord Rich Presence
     ```
 
     Replace the placeholders with your actual values.
@@ -158,37 +168,36 @@ This bot is built with modern and powerful technologies:
 
 The project is well-organized to keep things modular and maintainable. Here's a breakdown:
 
-- **`src/`**: Contains all the source code.
-  - **`api/`**: Express.js API endpoints for interacting with the bot from external services.
-    - **`channel/`**: Endpoints related to Discord channels (e.g., fetching channel info). `channel.ts` handles GET requests for channel data by ID, with error handling for not-found channels and sendability checks.
-    - **`database/`**: (Placeholder) Endpoints for interacting with the database. Currently just returns the method and ID from the request.
-  - **`commands/`**: All the Discord command handlers.
-    - **`context/`**: Context menu commands (right-click actions).
-      - **`message/`**: Context commands for messages. `download-rumus.ts` lets users download LaTeX formulas from messages as PNG or SVG. `resend.ts` resends a message's content, embeds, and attachments.
-      - **`user/`**: Context commands for users. `info.ts` displays detailed user information in an embed.
-    - **`dm/`**: Commands that work in direct messages with the bot. `help.ts` redirects to the message command's help.
-    - **`message/`**: Traditional text-based commands (using a prefix).
-      - **`admin/`**: Administrative commands requiring specific permissions. Includes commands for banning (`ban.ts`), kicking (`kick.ts`), locking/unlocking channels (`lockchannel.ts`, `unlockchannel.ts`), muting/unmuting (`mute.ts`, `unmute.ts`), adding buyer roles (`p.ts`), purging messages (`purge.ts`), removing warnings (`removewarn.ts`), resetting reminders (`resetreminders.ts`), setting nicknames (`setnick.ts`), setting slowmode (`slowmode.ts`), stealing emojis (`steal.ts`), timing out users (`timeout.ts`), unbanning users (`unban.ts`), and warning users (`warn.ts`).
-      - **`member/`**: Commands available to all server members. Includes AI interaction (`ai.ts`), command list (`commands.ts`), emoji information and renaming (`emoji.ts`), help (`help.ts`), reminder setting and listing (`reminder.ts`, `reminders.ts`), and LaTeX formula rendering (`rumus.ts`).
-    - **`slash/`**: Modern slash commands (using `/`).
-      - **`admin/`**: `resetreminders.ts` (same as message command counterpart, with permission checks).
-      - **`member/`**: `help.ts` (provides help, with autocomplete), `reminder.ts` (sets reminders, with date autocomplete), and `reminders.ts` (lists reminders).
-    - **`trigger/`**: Commands activated by specific phrases (not using the prefix). `+rep.ts` handles the "+rep" trigger, designed for acknowledging script purchases.
-  - **`components/`**: Handlers for interactive components (buttons, select menus).
-    - **`buttons/`**: Button interactions. `png.ts` and `svg.ts` handle downloading LaTeX formulas as PNG and SVG images, respectively.
-    - **`selectMenus/`**: Select menu interactions. `commands.ts` shows details for a selected command.
-  - **`database/`**: Handles database interactions and models.
-    - **`models/`**: Mongoose models for database schemas. `Guild.ts` defines the schema for guild-specific settings. `Reminder.ts` defines the schema for storing reminders.
-  - **`events/`**: Discord event handlers (e.g., what to do when a message is created). `interactionCreate.ts` handles all interaction types (slash commands, autocomplete, context menus, buttons, select menus). `messageCreate.ts` handles message creation, including command parsing and trigger command execution. `ready.ts` handles bot startup, setting presence, loading reminders, and initializing server statistics.
-  - **`functions/`**: Reusable utility functions. `connectMongoDB.ts` connects to the MongoDB database. `loadCommands.ts` loads commands from files. `loadComponents.ts` loads interactive components. `loadContextCommands.ts` loads context menu commands. `loadEvents.ts` loads event handlers. `loadReminders.ts` loads saved reminders from the database and sets timeouts for them. `serverStatistic.ts` fetches and displays server statistics (member counts, roles, RDP info) in designated channels. `setupRest.ts` registers slash and context commands with Discord. `startApiServer.ts` starts the Express.js API server.
-  - **`utils/`**: Types, constants, and helper functions.
-    - **`types.ts`**: TypeScript type definitions for commands, components, and the extended client.
-    - **`Utils.ts`**: Utility functions for date formatting, argument parsing, string truncation, ANSI color codes, logging, and creating/sending embed messages.
-    - **`instruction.md`**: system instruction.
-  - **`config.ts`**: Configuration settings (prefix, embed color, owner ID, etc.).
-  - **`env.d.ts`**: TypeScript declaration file for environment variables.
-  - **`express.d.ts`**: Extends the Express `Request` interface to include the `client` property.
-  - **`index.ts`**: The main entry point of the bot. Initializes the client, loads commands/events/components, connects to the database, starts the API server, and logs in to Discord.
+```
+discord-bot/
+├── src/
+│   ├── api/                # Express.js API endpoints
+│   │   ├── channel/        # Channel-related endpoints
+│   │   └── database/       # Database-related endpoints (placeholder)
+│   ├── commands/           # Discord command handlers
+│   │   ├── context/        # Context menu commands
+│   │   ├── dm/             # DM commands
+│   │   ├── message/        # Message commands
+│   │   ├── slash/          # Slash commands
+│   │   └── trigger/        # Trigger commands
+│   ├── components/         # Interactive component handlers
+│   │   ├── buttons/        # Button components
+│   │   └── selectMenus/    # Select menu components
+│   ├── database/           # Database models and connection
+│   │   └── models/         # Mongoose models (Guild, Reminder)
+│   ├── events/             # Discord event handlers
+│   ├── functions/          # Utility functions
+│   ├── utils/              # Utility types and functions
+│   │   ├── types.ts        # TypeScript types
+│   │   ├── Utils.ts        # Utility functions (date, string, logging, embeds)
+│   │   └── instruction.md  # system instruction
+│   ├── config.ts           # Configuration settings
+│   ├── env.d.ts            # Environment variable declarations
+│   ├── express.d.ts        # Express Request interface extension
+│   └── index.ts            # Main entry point
+├── package.json            # npm package file
+└── README.md               # This file!
+```
 
 ---
 

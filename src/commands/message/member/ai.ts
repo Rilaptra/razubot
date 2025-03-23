@@ -1,6 +1,5 @@
 import { MessageCommand } from "../../../utils/types";
-import { GoogleGenerativeAI, InlineDataPart } from "@google/generative-ai";
-import axios from "axios";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import {
   ActionRowBuilder,
   APIEmbed,
@@ -11,7 +10,7 @@ import {
   Message,
   MessageComponentInteraction,
 } from "discord.js";
-import { animatedEmojiToUrl, replyEmbed } from "../../../utils/Utils";
+import { animatedEmojiToUrl, getMedia, replyEmbed } from "../../../utils/Utils";
 import { readFileSync } from "fs";
 import { config } from "../../../config";
 
@@ -207,27 +206,3 @@ export = {
     }
   },
 } as MessageCommand;
-
-async function getMedia(message: Message<true>): Promise<InlineDataPart[]> {
-  if (message.attachments.size === 0) return [];
-  const mediaParts: InlineDataPart[] = [];
-  for (const attachment of message.attachments.values()) {
-    try {
-      const response = await axios.get(attachment.url, {
-        responseType: "arraybuffer",
-      });
-      const buffer = Buffer.from(response.data);
-      const mimeType = attachment.contentType || "application/octet-stream";
-
-      mediaParts.push({
-        inlineData: {
-          data: buffer.toString("base64"),
-          mimeType: mimeType,
-        },
-      });
-    } catch (error) {
-      console.error("Error fetching attachment:", error);
-    }
-  }
-  return mediaParts;
-}

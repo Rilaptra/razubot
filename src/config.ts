@@ -14,6 +14,7 @@ export const config = {
     },
     emojis: {
       circle_loading: "<a:circle_load:1345297728724402219>",
+      edit: "<a:edit:1352916628999897122>",
       no: "<a:no:1345335740577480796>",
       arrow_kanan: "<a:arrow_kanan:1345335733702889502>",
       arrow_kiri: "<a:arrow_kiri:1347561148811317351>",
