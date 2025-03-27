@@ -90,7 +90,7 @@ export interface ContextCommand {
 }
 export interface ContextMessageCommand extends ContextCommand {
   execute: (
-    interaction: MessageContextMenuCommandInteraction<CacheType>,
+    interaction: MessageContextMenuCommandInteraction,
     client: CustomClient
   ) => Promise<void>;
 }

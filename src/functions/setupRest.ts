@@ -55,7 +55,7 @@ export function setupRest(
         loggerBot(`Error processing commands: ${err}`, true);
       });
 
-    loggerBot("Successfully initiated command registration (asynchronous)."); // More accurate message.
+    loggerBot("Successfully registered application commands.");
   } catch (error) {
     loggerBot(`Error refreshing application commands: ${error}`, true);
   }

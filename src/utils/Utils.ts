@@ -3,23 +3,34 @@ import {
   APIEmbedField,
   APIEmbedFooter,
   BaseInteraction,
-  EmbedFooterOptions,
-  EmbedField,
   APIEmbedThumbnail,
-  CacheType,
   CommandInteraction,
   ButtonInteraction,
   ModalSubmitInteraction,
-  AutocompleteInteraction,
   InteractionResponse,
   APIEmbed,
   APIEmbedImage,
   APIEmbedAuthor,
-  MessageEditOptions,
+  ActionRowBuilder,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
 } from "discord.js";
 import { config } from "../config";
-import { InlineDataPart } from "@google/generative-ai";
+import { GoogleGenerativeAI, InlineDataPart } from "@google/generative-ai";
 import axios from "axios";
+
+export const GeminiAI = {
+  icon_url:
+    "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
+  model: {
+    image_gen_exp: "gemini-2.0-flash-exp-image-generation",
+    flash_exp: "gemini-2.0-flash-exp",
+    pro_exp: "gemini-2.5-pro-exp-03-25",
+    thinking: "gemini-2.0-flash-thinking-exp-01-21",
+    flash: "gemini-2.0-flash",
+  },
+};
 
 /**
  * Given a message, this function will recursively fetch all the attachments
@@ -109,6 +120,13 @@ export function colorizeTextTerminal(
   return ansiColor + boldCode + text + "\x1b[0m";
 }
 
+/**
+ * Prints a message to the console with a timestamp and colored text
+ * @param message the message to be logged
+ * @param isError whether the message is an error or not
+ * @param customColor the color to be used for the message, if not specified it defaults to yellow
+ * @returns null
+ */
 export function loggerBot(message: any, isError = false, customColor?: number) {
   console.log(
     `[${colorizeTextTerminal(
@@ -126,6 +144,78 @@ export function loggerBot(message: any, isError = false, customColor?: number) {
     )}`
   );
   return null;
+}
+
+/**
+ * Creates a modal for editing an image prompt.
+ *
+ * @returns A ModalBuilder with a single action row containing a text input with
+ * the custom ID "image_prompt" that is required and has a placeholder of "A
+ * majestic unicorn in a field of rainbows".
+ */
+export function createEditImageModal(): ModalBuilder {
+  const modal = new ModalBuilder()
+    .setCustomId("edit_image_modal")
+    .setTitle("Edit Image Prompt");
+
+  const promptInput = new TextInputBuilder()
+    .setCustomId("image_prompt")
+    .setLabel("Enter your prompt")
+    .setStyle(TextInputStyle.Paragraph)
+    .setPlaceholder("A majestic unicorn in a field of rainbows")
+    .setRequired(true);
+
+  return modal.addComponents(
+    new ActionRowBuilder<TextInputBuilder>().addComponents(promptInput)
+  );
+}
+
+/**
+ * Generates an edited image based on a prompt and image URL
+ * @param imageUrl URL of the image to edit
+ * @param prompt The prompt to use for generating the edited image
+ * @returns The base64 encoded image data of the generated image, or null if there was an error
+ */
+export async function generateEditImage(
+  imageUrl: string,
+  prompt: string
+): Promise<InlineDataPart["inlineData"] | null> {
+  try {
+    const { data } = await axios.get(imageUrl, { responseType: "arraybuffer" });
+    const imageBuffer = Buffer.from(data, "base64"); // No need for 'base64' here, just consume the buffer
+
+    const inputData: InlineDataPart = {
+      inlineData: {
+        data: imageBuffer.toString("base64"),
+        mimeType: "image/png", //  You might want to dynamically determine the mime type
+      },
+    };
+
+    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!); // Added '!' to assert non-null
+    const model = genAI.getGenerativeModel({
+      model: GeminiAI.model.image_gen_exp,
+      generationConfig: { responseModalities: ["Image", "Text"] }, //Consider if you really need both modalities
+    });
+
+    const { response } = await model.generateContent([
+      `You're the best ai image editor. Just respond with the edited image. Please edit this image with this prompt: ${prompt}`,
+      inputData,
+    ]);
+
+    // Simplified candidate and part checking
+    const imagePart = response.candidates?.[0]?.content.parts.find(
+      (part) => part.inlineData
+    );
+    if (!imagePart?.inlineData) {
+      loggerBot("No inline image data found in the Gemini response.", true);
+      return null;
+    }
+
+    return imagePart.inlineData;
+  } catch (error) {
+    loggerBot(`Error generating image: ${error}`, true); // More specific error logging
+    return null; // Consistent return type
+  }
 }
 
 type EmbedType = "success" | "error" | undefined;

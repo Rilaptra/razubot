@@ -1,4 +1,10 @@
-import { GuildTextBasedChannel, Interaction } from "discord.js";
+import {
+  ChatInputCommandInteraction,
+  ContextMenuCommandInteraction,
+  GuildTextBasedChannel,
+  Interaction,
+  MessageComponentInteraction,
+} from "discord.js";
 import {
   animatedEmojiToUrl,
   colorANSI,
@@ -10,9 +16,77 @@ import {
   ContextMessageCommand,
   ContextUserCommand,
   CustomClient,
-  SlashCommand,
 } from "../utils/types";
 import { config } from "../config";
+
+const handleInteractionError = async (
+  interaction: Interaction,
+  error: any,
+  commandName: string,
+  type: string = "command"
+) => {
+  loggerBot(`Error executing ${type} ${commandName}: ${error}`, true);
+
+  if (interaction.isChatInputCommand()) {
+    const commandInteraction = interaction as ChatInputCommandInteraction;
+    if (commandInteraction.replied || commandInteraction.deferred) {
+      await replyEmbed(interaction, {
+        title: "Error",
+        description: `There was an error executing this ${type}!`,
+        type: "error",
+        followUp: true,
+      });
+    } else {
+      await replyEmbed(interaction, {
+        title: "Error",
+        description: `There was an error executing this ${type}!`,
+        type: "error",
+      });
+    }
+  } else if (interaction.isContextMenuCommand()) {
+    const commandInteraction = interaction as ContextMenuCommandInteraction;
+    if (commandInteraction.replied || commandInteraction.deferred) {
+      await replyEmbed(interaction, {
+        title: "Error",
+        description: `There was an error executing this ${type}!`,
+        type: "error",
+        followUp: true,
+      });
+    } else {
+      await replyEmbed(interaction, {
+        title: "Error",
+        description: `There was an error executing this ${type}!`,
+        type: "error",
+      });
+    }
+  } else if (interaction.isMessageComponent()) {
+    const messageComponentInteraction =
+      interaction as MessageComponentInteraction;
+    if (
+      messageComponentInteraction.replied ||
+      messageComponentInteraction.deferred
+    ) {
+      await replyEmbed(interaction, {
+        title: "Error",
+        description: `There was an error executing this ${type}!`,
+        type: "error",
+        followUp: true,
+      });
+    } else {
+      await replyEmbed(interaction, {
+        title: "Error",
+        description: `There was an error executing this ${type}!`,
+        type: "error",
+      });
+    }
+  } else {
+    await replyEmbed(interaction, {
+      title: "Error",
+      description: `There was an error executing this ${type}!`,
+      type: "error",
+    });
+  }
+};
 
 export default (client: CustomClient): void => {
   client.on("interactionCreate", async (interaction: Interaction) => {
@@ -25,24 +99,10 @@ export default (client: CustomClient): void => {
       try {
         await command.execute(interaction, client);
       } catch (error) {
-        loggerBot(`Error executing slash command: ${error}`, true);
-
-        if (interaction.replied || interaction.deferred) {
-          await replyEmbed(interaction, {
-            title: "Error",
-            description: "There was an error executing this command!",
-            type: "error",
-            followUp: true,
-          });
-        } else {
-          await replyEmbed(interaction, {
-            title: "Error",
-            description: "There was an error executing this command!",
-            type: "error",
-          });
-        }
+        handleInteractionError(interaction, error, interaction.commandName);
       }
     }
+
     // Autocomplete
     else if (interaction.isAutocomplete()) {
       const command = client.slashCommands.get(interaction.commandName);
@@ -76,13 +136,12 @@ export default (client: CustomClient): void => {
           colorANSI.FG_BRIGHT_WHITE
         );
       } catch (error) {
-        loggerBot(`Error executing autocomplete command: ${error}`, true);
-        await replyEmbed(interaction, {
-          title: "Error",
-          description: "There was an error executing this command!",
-          type: "error",
-          onlySend: true,
-        });
+        handleInteractionError(
+          interaction,
+          error,
+          interaction.commandName,
+          "autocomplete"
+        );
       }
     }
 
@@ -145,12 +204,12 @@ export default (client: CustomClient): void => {
       try {
         await button.execute(interaction, client);
       } catch (error) {
-        loggerBot(`Error executing button: ${error}`, true);
-        replyEmbed(interaction, {
-          title: "Error",
-          description: "There was an error executing this button!",
-          type: "error",
-        });
+        handleInteractionError(
+          interaction,
+          error,
+          interaction.customId,
+          "button"
+        );
       }
     }
 
@@ -169,12 +228,12 @@ export default (client: CustomClient): void => {
       try {
         await selectMenu.execute(interaction, client);
       } catch (error) {
-        loggerBot(`Error executing select menu: ${error}`, true);
-        replyEmbed(interaction, {
-          title: "Error",
-          description: "There was an error executing this select menu!",
-          type: "error",
-        });
+        handleInteractionError(
+          interaction,
+          error,
+          interaction.customId,
+          "select menu"
+        );
       }
     }
   });

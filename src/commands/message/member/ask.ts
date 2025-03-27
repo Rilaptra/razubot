@@ -1,136 +1,269 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { AttachmentBuilder, Colors, Message, EmbedBuilder } from "discord.js";
-import { replyEmbed, animatedEmojiToUrl, getMedia } from "../../../utils/Utils";
+import { GoogleGenerativeAI, Part } from "@google/generative-ai";
+import {
+  AttachmentBuilder,
+  Colors,
+  Message,
+  EmbedBuilder,
+  InteractionResponse,
+  APIEmbed,
+} from "discord.js";
+import {
+  replyEmbed,
+  animatedEmojiToUrl,
+  getMedia,
+  loggerBot,
+  GeminiAI,
+} from "../../../utils/Utils";
 import { config } from "../../../config";
 import { MessageCommand } from "../../../utils/types";
 
-const MODEL_NAME = "gemini-2.0-flash-exp-image-generation";
-const GEMINI_ICON_URL =
-  "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png";
+/**
+ * Formats a Gemini model name string for display (e.g., "gemini-pro" -> "Gemini Pro").
+ * @param modelName The model name string.
+ * @returns The formatted model name.
+ */
+function formatModelName(modelName: string): string {
+  return modelName
+    .split("-")
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join(" ");
+}
 
+/**
+ * Sends an error embed message to the channel.
+ * @param message The original Discord message.
+ * @param title The title of the error.
+ * @param error The error object or message.
+ */
+async function sendErrorEmbed(
+  message: Message<true>,
+  title: string,
+  error: any
+) {
+  loggerBot(
+    `Error in 'ask' command: ${title} - ${error?.message || error}`,
+    true
+  );
+  await replyEmbed(message, {
+    title: title,
+    description: `An error occurred while processing your request.\n\`\`\`${
+      error?.message || "Unknown error"
+    }\`\`\``,
+    type: "error",
+    footer: { text: `Gemini Error`, icon_url: GeminiAI.icon_url },
+    onlySend: true, // Send as a new message instead of replying to avoid pinging
+  });
+}
+
+/**
+ * Streams the response from the Gemini AI model, handling text and images.
+ * @param message The original Discord message.
+ * @param prompt The user's prompt.
+ * @param imageParts Array of image parts for multimodal input.
+ */
 async function streamGeminiResponse(
   message: Message<true>,
   prompt: string,
-  imageParts: any[]
-) {
-  try {
-    const genai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-    const model = genai.getGenerativeModel({
-      model: MODEL_NAME,
-      generationConfig: { responseModalities: ["Text", "Image"] },
-    });
+  imageParts: Part[]
+): Promise<void> {
+  const modelName = GeminiAI.model.image_gen_exp; // Using the specific model for this command
+  const formattedModelName = formatModelName(modelName);
 
-    const reply = (await replyEmbed(message, {
+  let replyMessage: Message<true> | InteractionResponse | APIEmbed | void =
+    undefined;
+  let firstChunk = true;
+  let responseText = "";
+  const startTime = Date.now();
+
+  try {
+    // Send initial "thinking" embed
+    replyMessage = (await replyEmbed(message, {
       title: "Sending prompt request...",
       description: `**${prompt}**`,
       color: Colors.Yellow,
       thumbnail: {
         url: animatedEmojiToUrl(config.media.emojis.discord_loading),
       },
-      footer: { text: `${MODEL_NAME}`, icon_url: GEMINI_ICON_URL },
-    })) as Message<true>;
+      footer: {
+        text: formattedModelName,
+        icon_url: GeminiAI.icon_url,
+      },
+    })) as Message<true>; // Assert type assuming replyEmbed returns a Message here
 
-    let responseText = "";
-    let firstChunk = true;
-    const startTime = Date.now();
+    const genai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+    const model = genai.getGenerativeModel({
+      model: modelName,
+      // Explicitly request image generation capability if needed by the model
+      generationConfig: { responseModalities: ["Text", "Image"] },
+    });
 
     const stream = await model.generateContentStream([prompt, ...imageParts]);
 
     for await (const chunk of stream.stream) {
-      const parts = chunk.candidates?.[0]?.content.parts;
+      // Check for safety ratings or blocks if necessary
+      // if (chunk.candidates?.[0]?.finishReason === "SAFETY") {
+      //   await sendErrorEmbed(message, "Content Moderation Error", { message: "Response blocked due to safety concerns." });
+      //   if (replyMessage instanceof Message && !firstChunk) { // Edit initial if nothing else sent
+      //      // Optionally edit the initial message to show the error
+      //   }
+      //   return;
+      // }
+
+      const parts = chunk.candidates?.[0]?.content?.parts;
       if (!parts) continue;
 
-      const response = parts[0];
-      if (!response) continue;
-
-      if (response.text) {
-        responseText += response.text;
-      }
-
-      if (response.inlineData) {
-        const imageBuffer = Buffer.from(response.inlineData.data, "base64");
-        const attachment = new AttachmentBuilder(imageBuffer, {
-          name: `${prompt.replaceAll(" ", "_")}_.png`,
-        });
-
-        const embed = new EmbedBuilder()
-          .setDescription(responseText == "" ? null : responseText)
-          .setColor(Colors.Yellow)
-          .setFooter({
-            text: `${MODEL_NAME.split("-")
-              .map((word) => word[0].toUpperCase() + word.slice(1))
-              .join(" ")} | ${((Date.now() - startTime) / 1000).toFixed(
-              1
-            )} secs`,
-            iconURL: GEMINI_ICON_URL,
-          })
-          .setTimestamp(new Date())
-          .setImage(`attachment://${prompt.replaceAll(" ", "_")}.png`);
-
-        if (firstChunk) {
-          await reply.edit({ embeds: [embed], files: [attachment] });
-          firstChunk = false;
-        } else {
-          await message.channel.send({ embeds: [embed], files: [attachment] });
+      for (const part of parts) {
+        if (part.text) {
+          responseText += part.text;
         }
-        responseText = "";
+
+        if (part.inlineData) {
+          const imageBuffer = Buffer.from(part.inlineData.data, "base64");
+          const imageName = `gemini_image_${Date.now()}.png`;
+          const attachment = new AttachmentBuilder(imageBuffer, {
+            name: imageName,
+          });
+
+          const embed = new EmbedBuilder()
+            .setColor(Colors.Green) // Use a success color for image generation
+            .setDescription(responseText.trim() || null) // Show accumulated text or nothing
+            .setImage(`attachment://${imageName}`)
+            .setFooter({
+              text: `${formattedModelName} | ${(
+                (Date.now() - startTime) /
+                1000
+              ).toFixed(1)} secs`,
+              iconURL: GeminiAI.icon_url,
+            })
+            .setTimestamp(Date.now());
+
+          if (firstChunk && replyMessage instanceof Message) {
+            await replyMessage.edit({
+              content: "", // Clear initial content
+              embeds: [embed],
+              files: [attachment],
+            });
+            firstChunk = false;
+          } else {
+            // Send as a new message if not the first chunk or if initial reply failed
+            await message.channel.send({
+              embeds: [embed],
+              files: [attachment],
+            });
+          }
+          responseText = ""; // Reset text after sending an image embed
+        }
       }
     }
 
-    const doneEmbed = new EmbedBuilder()
-      .setDescription("Done")
-      .setColor(Colors.Green)
-      .setThumbnail(animatedEmojiToUrl(config.media.emojis.yeap))
-      .setFooter({
-        text: `${MODEL_NAME} | ${((Date.now() - startTime) / 1000).toFixed(
-          1
-        )} secs`,
-        iconURL: GEMINI_ICON_URL,
-      })
-      .setTimestamp(new Date());
+    // Send any remaining text after the stream finishes
+    if (responseText.trim()) {
+      const embed = new EmbedBuilder()
+        .setColor(Colors.Blue) // Default color for text-only response
+        .setDescription(responseText.trim())
+        .setFooter({
+          text: `${formattedModelName} | ${(
+            (Date.now() - startTime) /
+            1000
+          ).toFixed(1)} secs`,
+          iconURL: GeminiAI.icon_url,
+        })
+        .setTimestamp(Date.now());
 
-    await message.reply({ embeds: [doneEmbed] });
+      if (firstChunk && replyMessage instanceof Message) {
+        // If only text was received, edit the initial message
+        await replyMessage.edit({
+          content: "",
+          embeds: [embed],
+          files: [], // Ensure no lingering files
+        });
+      } else {
+        // Otherwise, send the remaining text as a new message
+        await message.channel.send({ embeds: [embed] });
+      }
+    } else if (firstChunk && replyMessage instanceof Message) {
+      // Handle cases where the stream finishes with no content at all
+      await replyMessage.edit({
+        content: "",
+        embeds: [
+          new EmbedBuilder()
+            .setColor(Colors.Orange)
+            .setTitle("No Response")
+            .setDescription(
+              "The AI did not generate a response for this prompt."
+            )
+            .setFooter({
+              text: formattedModelName,
+              iconURL: GeminiAI.icon_url,
+            })
+            .setTimestamp(Date.now()),
+        ],
+        files: [],
+      });
+    }
   } catch (error: any) {
-    console.log("Gemini API Error:", error);
-    const errorEmbed = new EmbedBuilder()
-      .setColor(Colors.Red)
-      .setTitle("Gemini API Error")
-      .setDescription(
-        `An error occurred while processing your request.\n\`\`\`${error.message}\`\`\``
-      )
-      .setThumbnail(animatedEmojiToUrl(config.media.emojis.nope))
-      .setFooter({ text: `Gemini Error`, iconURL: GEMINI_ICON_URL })
-      .setTimestamp(new Date());
-    await message.channel.send({ embeds: [errorEmbed] });
+    await sendErrorEmbed(message, "Gemini API Error", error);
+    // Optionally try to edit the initial message to show the error if it exists
+    if (
+      replyMessage instanceof Message &&
+      firstChunk /* only edit if nothing else was successfully sent*/
+    ) {
+      try {
+        await replyMessage.edit({
+          content: "",
+          embeds: [
+            new EmbedBuilder()
+              .setColor(Colors.Red)
+              .setTitle("Gemini API Error")
+              .setDescription(
+                `An error occurred.\n\`\`\`${
+                  error.message || "Unknown error"
+                }\`\`\``
+              )
+              .setThumbnail(animatedEmojiToUrl(config.media.emojis.nope))
+              .setFooter({ text: `Gemini Error`, iconURL: GeminiAI.icon_url })
+              .setTimestamp(Date.now()),
+          ],
+          files: [],
+        });
+      } catch (editError) {
+        loggerBot(
+          `Failed to edit initial message with error: ${editError}`,
+          true
+        );
+      }
+    }
   }
 }
 
-export = {
+const command: MessageCommand = {
   name: "ask",
   description:
-    "Ask a question to the AI, support multi modal, and support generate images",
-  usage: "ask <prompt>",
+    "Ask Gemini AI. Supports text prompts, image attachments (or replies to messages with images), and image generation.",
+  usage: "ask <prompt> (attach image or reply to image message)",
+  category: "member", // Assuming it's a general member command
   async execute(message, args) {
     const prompt = args.join(" ");
     if (!prompt) {
-      await message.reply("Please provide a prompt");
+      await replyEmbed(message, {
+        title: "Missing Prompt",
+        description: `Please provide a prompt after the command.\nUsage: \`${config.prefix}${this.usage}\``,
+        type: "error",
+      });
       return;
     }
 
+    let imageParts: Part[] = [];
     try {
-      const imageParts = await getMedia(message);
-      await streamGeminiResponse(message, prompt, imageParts);
+      imageParts = await getMedia(message);
     } catch (error: any) {
-      console.log("Error getting media:", error);
-      const errorEmbed = new EmbedBuilder()
-        .setColor(Colors.Red)
-        .setTitle("Media Processing Error")
-        .setDescription(
-          `An error occurred while processing the media.\n\`\`\`${error.message}\`\`\``
-        )
-        .setFooter({ text: `Media Error`, iconURL: GEMINI_ICON_URL })
-        .setTimestamp(new Date());
-      await message.channel.send({ embeds: [errorEmbed] });
+      await sendErrorEmbed(message, "Media Processing Error", error);
+      return; // Stop execution if media processing fails
     }
+
+    // Initiate the streaming response
+    await streamGeminiResponse(message, prompt, imageParts);
   },
-} as MessageCommand;
+};
+
+export = command;
