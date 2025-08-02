@@ -1,9 +1,9 @@
 import { Colors, User } from "discord.js";
-import UserTimer, { IUserTimer } from "../database/models/UserTimerData";
+import UserTimer from "../database/models/UserTimerData";
 import { CustomClient, UserTimerData } from "../utils/types";
-import { animatedEmojiToUrl, colorANSI, loggerBot } from "../utils/Utils";
+import { animatedEmojiToUrl, loggerBot } from "../utils/Utils";
 import { config } from "../config";
-import { Model } from "mongoose";
+import chalk from "chalk";
 
 export async function sendUserTimerMessage(
   user: User,
@@ -12,9 +12,8 @@ export async function sendUserTimerMessage(
 ) {
   if (!user) {
     loggerBot(
-      `Could not fetch user ${timer.user} for timer notification.`,
-      true,
-      colorANSI.FG_RED
+      chalk.red(`Could not fetch user ${timer.user} for timer notification.`),
+      true
     );
     return;
   }
@@ -40,14 +39,16 @@ export async function sendUserTimerMessage(
     ],
   });
 }
+
 export function setIntervalTimer(timer: UserTimerData, client: CustomClient) {
   for (let i = timer.currentCycle; i < timer.seconds.length; i++) {
     const cycleSeconds = timer.seconds[i];
     if (typeof cycleSeconds !== "number") {
       loggerBot(
-        `Invalid cycle seconds value for timer of user ${timer.user} at index ${i}, skipping this cycle.`,
-        true,
-        colorANSI.FG_RED
+        chalk.red(
+          `Invalid cycle seconds value for timer of user ${timer.user} at index ${i}, skipping this cycle.`
+        ),
+        true
       );
       continue;
     }
@@ -73,9 +74,8 @@ export function setIntervalTimer(timer: UserTimerData, client: CustomClient) {
           );
           if (!usertimer)
             return loggerBot(
-              `Timer for user ${timer.user} not found.`,
-              true,
-              colorANSI.FG_RED
+              chalk.red(`Timer for user ${timer.user} not found.`),
+              true
             );
           client.timer.set(timer.user, {
             ...usertimer.toObject(),
@@ -87,17 +87,19 @@ export function setIntervalTimer(timer: UserTimerData, client: CustomClient) {
         await sendUserTimerMessage(user, timer, currentCycleIndex);
 
         loggerBot(
-          `Timer cycle ${currentCycleIndex + 1} for ${user.username} - ${
-            timer.name
-          } `,
-          false,
-          colorANSI.FG_BRIGHT_MAGENTA
+          chalk.magentaBright(
+            `Timer cycle ${currentCycleIndex + 1} for ${user.username} - ${
+              timer.name
+            }`
+          ),
+          false
         );
       } catch (error) {
         loggerBot(
-          `Error processing timer cycle for user ${timer.user}: ${error}`,
-          true,
-          colorANSI.FG_RED
+          chalk.red(
+            `Error processing timer cycle for user ${timer.user}: ${error}`
+          ),
+          true
         );
       }
     }, timeRemaining);
@@ -109,15 +111,11 @@ export async function loadTimers(client: CustomClient) {
     const timers = await UserTimer.find({});
 
     if (timers.length <= 0) {
-      loggerBot(`No timers to load.`, false, colorANSI.FG_BRIGHT_MAGENTA);
+      loggerBot(`No timers to load.`, false);
       return;
     }
 
-    loggerBot(
-      `Loading ${timers.length} timers...`,
-      false,
-      colorANSI.FG_BRIGHT_MAGENTA
-    );
+    loggerBot(chalk.magentaBright(`Loading ${timers.length} timers...`), false);
 
     for (const timer of timers) {
       if (
@@ -126,17 +124,19 @@ export async function loadTimers(client: CustomClient) {
         timer.seconds.length === 0
       ) {
         loggerBot(
-          `Timer for user ${timer.user} has invalid or empty seconds array, skipping.`,
-          true,
-          colorANSI.FG_RED
+          chalk.red(
+            `Timer for user ${timer.user} has invalid or empty seconds array, skipping.`
+          ),
+          true
         );
         continue;
       }
       if (timer.currentCycle >= timer.seconds.length) {
         loggerBot(
-          `Timer for user ${timer.user} has invalid currentCycle, skipping.`,
-          true,
-          colorANSI.FG_RED
+          chalk.red(
+            `Timer for user ${timer.user} has invalid currentCycle, skipping.`
+          ),
+          true
         );
         continue;
       }
@@ -146,11 +146,10 @@ export async function loadTimers(client: CustomClient) {
     }
 
     loggerBot(
-      `Loaded ${timers.length} timers successfully.`,
-      false,
-      colorANSI.FG_BRIGHT_MAGENTA
+      chalk.magentaBright(`Loaded ${timers.length} timers successfully.`),
+      false
     );
   } catch (error) {
-    loggerBot(`Error loading timers: ${error}`, true, colorANSI.FG_RED);
+    loggerBot(chalk.red(`Error loading timers: ${error}`), true);
   }
 }

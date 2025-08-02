@@ -1,8 +1,11 @@
-import * as express from "express";
+import express from "express";
 import * as fs from "fs";
 import * as path from "path";
-import { colorANSI, loggerBot } from "../utils/Utils";
+import { loggerBot } from "../utils/Utils";
 import { CustomClient } from "../utils/types";
+
+const isDevelopment = __dirname.includes("src");
+const ts = isDevelopment ? "ts" : "js";
 
 export function startApiServer(client: CustomClient, apiPort: string | number) {
   const app = express();
@@ -25,13 +28,9 @@ export function startApiServer(client: CustomClient, apiPort: string | number) {
     next();
   });
   fs.readdirSync(path.join(__dirname, "../api")).forEach((route) => {
-    app.use(`/api/${route}`, require(`../api/${route}/${route}.ts`).default);
+    app.use(`/api/${route}`, require(`../api/${route}/${route}.${ts}`).default);
   });
   app.listen(port, () => {
-    loggerBot(
-      `API server is running on port ${port}`,
-      false,
-      colorANSI.FG_BRIGHT_CYAN
-    );
+    loggerBot(`API server is running on port ${port}`, false);
   });
 }

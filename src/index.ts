@@ -17,7 +17,7 @@ import { setupRest } from "./functions/setupRest";
 import { connectMongoDB } from "./functions/connectMongoDB";
 import { startApiServer } from "./functions/startApiServer";
 import { loadContextCommands } from "./functions/loadContextCommands";
-import { colorANSI, loggerBot } from "./utils/Utils";
+import { loggerBot } from "./utils/Utils";
 
 dotenv.config();
 
@@ -46,28 +46,30 @@ client.timer = new Collection();
 // Load events
 loadEvents(client);
 
+const isDevelopment = __dirname.includes("src");
+const src = isDevelopment ? "src" : "dist";
 // Load slash commands
-const slashCommandsPath = "./src/commands/slash";
+const slashCommandsPath = `./${src}/commands/slash`;
 loadCommands<SlashCommand>(slashCommandsPath, client.slashCommands, "member");
 
 // Load context commands
-const contextCommandsPath = "./src/commands/context";
+const contextCommandsPath = `./${src}/commands/context`;
 loadContextCommands(contextCommandsPath, client.contextCommands);
 
 // Load message commands
-const messageCommandsPath = "./src/commands/message";
+const messageCommandsPath = `./${src}/commands/message`;
 loadCommands<MessageCommand>(messageCommandsPath, client.commands, "member");
 
 // Load trigger commands
-const triggerCommandsPath = "./src/commands/trigger";
+const triggerCommandsPath = `./${src}/commands/trigger`;
 loadCommands<TriggerCommand>(triggerCommandsPath, client.triggers);
 
 // Load dm commands
-const dmCommandsPath = "./src/commands/dm";
+const dmCommandsPath = `./${src}/commands/dm`;
 loadCommands<DMCommand>(dmCommandsPath, client.dmCommands);
 
 // Load components
-const componentsPath = "./src/components";
+const componentsPath = `./${src}/components`;
 loadComponents<ButtonComponent>(
   componentsPath,
   client.buttonComponents,
@@ -91,5 +93,5 @@ startApiServer(client, process.env.API_PORT || 3000);
 // Login to Discord
 client
   .login(process.env.DISCORD_TOKEN)
-  .then(() => loggerBot("Bot starting up...", false, colorANSI.FG_BRIGHT_GREEN))
+  .then(() => loggerBot("Bot starting up...", false))
   .catch((error) => console.error(`Login error: ${error}`));

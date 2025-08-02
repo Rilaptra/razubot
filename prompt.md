@@ -59,6 +59,7 @@ router.post("/:id/", async (req, res) => {
 });
 export default router;
 ```
+
 ## 2. Directory: src\api\database\database.ts
 
 ```ts
@@ -72,6 +73,7 @@ router.get("/:method/:id", async (req, res) => {
 
 export default router;
 ```
+
 ## 3. Directory: src\commands\context\message\member\download-rumus.ts
 
 ```ts
@@ -122,6 +124,7 @@ export = {
   },
 } as ContextMessageCommand;
 ```
+
 ## 4. Directory: src\commands\context\message\member\resend.ts
 
 ```ts
@@ -145,6 +148,7 @@ export = {
   },
 } as ContextMessageCommand;
 ```
+
 ## 5. Directory: src\commands\context\user\member\info.ts
 
 ```ts
@@ -230,6 +234,7 @@ export = {
   },
 } as ContextUserCommand;
 ```
+
 ## 6. Directory: src\commands\dm\user\help.ts
 
 ```ts
@@ -244,6 +249,7 @@ export = {
   },
 } as DMCommand;
 ```
+
 ## 7. Directory: src\commands\message\admin\ban.ts
 
 ```ts
@@ -349,6 +355,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 8. Directory: src\commands\message\admin\kick.ts
 
 ```ts
@@ -453,6 +460,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 9. Directory: src\commands\message\admin\lockchannel.ts
 
 ```ts
@@ -531,6 +539,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 10. Directory: src\commands\message\admin\mute.ts
 
 ```ts
@@ -682,6 +691,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 11. Directory: src\commands\message\admin\p.ts
 
 ```ts
@@ -737,6 +747,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 12. Directory: src\commands\message\admin\purge.ts
 
 ```ts
@@ -840,6 +851,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 13. Directory: src\commands\message\admin\removewarn.ts
 
 ```ts
@@ -938,6 +950,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 14. Directory: src\commands\message\admin\resetreminders.ts
 
 ```ts
@@ -970,10 +983,17 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 15. Directory: src\commands\message\admin\setnick.ts
 
 ```ts
-import { GuildTextBasedChannel, PermissionFlagsBits, GuildMember, Message, Client } from "discord.js";
+import {
+  GuildTextBasedChannel,
+  PermissionFlagsBits,
+  GuildMember,
+  Message,
+  Client,
+} from "discord.js";
 import { MessageCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
 
@@ -983,7 +1003,9 @@ export = {
   usage: "setnick <user> <nickname>",
   permissions: [PermissionFlagsBits.ManageNicknames],
   execute: async (message: Message, args: string[], client: Client) => {
-    const user = message.mentions.members?.first() || (args[0] ? message.guild?.members.cache.get(args[0]) : undefined);
+    const user =
+      message.mentions.members?.first() ||
+      (args[0] ? message.guild?.members.cache.get(args[0]) : undefined);
     const nickname = args.slice(1).join(" ");
 
     if (!message.guild) {
@@ -1034,7 +1056,11 @@ export = {
       });
     }
 
-    if (!message.guild?.members.me?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
+    if (
+      !message.guild?.members.me?.permissions.has(
+        PermissionFlagsBits.ManageNicknames
+      )
+    ) {
       return message.reply({
         embeds: [
           {
@@ -1076,10 +1102,17 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 16. Directory: src\commands\message\admin\slowmode.ts
 
 ```ts
-import { ChannelType, GuildTextBasedChannel, Message, Client, PermissionFlagsBits } from "discord.js";
+import {
+  ChannelType,
+  GuildTextBasedChannel,
+  Message,
+  Client,
+  PermissionFlagsBits,
+} from "discord.js";
 import { MessageCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
 
@@ -1158,6 +1191,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 17. Directory: src\commands\message\admin\steal.ts
 
 ```ts
@@ -1333,6 +1367,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 18. Directory: src\commands\message\admin\timeout.ts
 
 ```ts
@@ -1464,10 +1499,17 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 19. Directory: src\commands\message\admin\unban.ts
 
 ```ts
-import { GuildTextBasedChannel, PermissionFlagsBits, GuildMember, Message, Client } from "discord.js";
+import {
+  GuildTextBasedChannel,
+  PermissionFlagsBits,
+  GuildMember,
+  Message,
+  Client,
+} from "discord.js";
 import { MessageCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
 
@@ -1516,7 +1558,11 @@ export = {
       });
     }
 
-    if (!message.guild?.members.me?.permissions.has(PermissionFlagsBits.BanMembers)) {
+    if (
+      !message.guild?.members.me?.permissions.has(
+        PermissionFlagsBits.BanMembers
+      )
+    ) {
       return message.reply({
         embeds: [
           {
@@ -1558,10 +1604,17 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 20. Directory: src\commands\message\admin\unlockchannel.ts
 
 ```ts
-import { ChannelType, GuildTextBasedChannel, Message, Client, PermissionFlagsBits } from "discord.js";
+import {
+  ChannelType,
+  GuildTextBasedChannel,
+  Message,
+  Client,
+  PermissionFlagsBits,
+} from "discord.js";
 import { MessageCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
 
@@ -1628,6 +1681,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 21. Directory: src\commands\message\admin\unmute.ts
 
 ```ts
@@ -1742,6 +1796,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 22. Directory: src\commands\message\admin\warn.ts
 
 ```ts
@@ -1838,6 +1893,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 23. Directory: src\commands\message\member\ai.ts
 
 ```ts
@@ -1994,6 +2050,7 @@ async function getMedia(message: Message<true>): Promise<InlineDataPart[]> {
   return mediaParts;
 }
 ```
+
 ## 24. Directory: src\commands\message\member\commands.ts
 
 ```ts
@@ -2034,6 +2091,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 25. Directory: src\commands\message\member\emoji.ts
 
 ```ts
@@ -2198,6 +2256,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 26. Directory: src\commands\message\member\help.ts
 
 ```ts
@@ -2302,6 +2361,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 27. Directory: src\commands\message\member\reminder.ts
 
 ```ts
@@ -2429,6 +2489,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 28. Directory: src\commands\message\member\reminders.ts
 
 ```ts
@@ -2473,6 +2534,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 29. Directory: src\commands\message\member\rumus.ts
 
 ```ts
@@ -2508,6 +2570,7 @@ export = {
   },
 } as MessageCommand;
 ```
+
 ## 30. Directory: src\commands\slash\admin\resetreminders.ts
 
 ```ts
@@ -2563,6 +2626,7 @@ export = {
   },
 } as SlashCommand;
 ```
+
 ## 31. Directory: src\commands\slash\member\help.ts
 
 ```ts
@@ -2729,6 +2793,7 @@ export = {
   },
 } as SlashCommand;
 ```
+
 ## 32. Directory: src\commands\slash\member\reminder.ts
 
 ```ts
@@ -2903,6 +2968,7 @@ export = {
   },
 } as SlashCommand;
 ```
+
 ## 33. Directory: src\commands\slash\member\reminders.ts
 
 ```ts
@@ -2946,6 +3012,7 @@ export = {
   },
 } as SlashCommand;
 ```
+
 ## 34. Directory: src\commands\trigger\member\+rep.ts
 
 ```ts
@@ -2977,6 +3044,7 @@ export = {
   },
 } as TriggerCommand;
 ```
+
 ## 35. Directory: src\components\buttons\png.ts
 
 ```ts
@@ -3049,6 +3117,7 @@ export = {
   },
 } as ButtonComponent;
 ```
+
 ## 36. Directory: src\components\buttons\svg.ts
 
 ```ts
@@ -3121,6 +3190,7 @@ export = {
   },
 } as ButtonComponent;
 ```
+
 ## 37. Directory: src\components\selectMenus\commands.ts
 
 ```ts
@@ -3171,6 +3241,7 @@ export = {
   },
 } as SelectMenuComponent;
 ```
+
 ## 38. Directory: src\config.ts
 
 ```ts
@@ -3206,6 +3277,7 @@ export const config = {
   },
 } as const;
 ```
+
 ## 39. Directory: src\database\models\Guild.ts
 
 ```ts
@@ -3234,6 +3306,7 @@ const Guild: mongoose.Model<IGuild> =
 
 export default Guild;
 ```
+
 ## 40. Directory: src\database\models\Reminder.ts
 
 ```ts
@@ -3256,6 +3329,7 @@ const Reminder: Model<IReminder> =
 
 export default Reminder;
 ```
+
 ## 41. Directory: src\env.d.ts
 
 ```ts
@@ -3271,6 +3345,7 @@ declare namespace NodeJS {
   }
 }
 ```
+
 ## 42. Directory: src\events\interactionCreate.ts
 
 ```ts
@@ -3451,6 +3526,7 @@ export default (client: CustomClient): void => {
   });
 };
 ```
+
 ## 43. Directory: src\events\messageCreate.ts
 
 ```ts
@@ -3522,6 +3598,7 @@ export default (client: CustomClient): void => {
   });
 };
 ```
+
 ## 44. Directory: src\events\ready.ts
 
 ```ts
@@ -3572,10 +3649,11 @@ export default (client: CustomClient): void => {
     };
     await serverFunc();
     setInterval(serverFunc, 1000 * 60 * 5);
-    loggerBot("Server statistic loaded", false, colorANSI.FG_BRIGHT_MAGENTA);
+    loggerBot("Server statistic loaded", false);
   });
 };
 ```
+
 ## 45. Directory: src\express.d.ts
 
 ```ts
@@ -3585,6 +3663,7 @@ namespace Express {
   }
 }
 ```
+
 ## 46. Directory: src\functions\connectMongoDB.ts
 
 ```ts
@@ -3602,6 +3681,7 @@ export async function connectMongoDB(mongoUri: string) {
     .catch((error) => loggerBot(`MongoDB connection error: ${error}`, true));
 }
 ```
+
 ## 47. Directory: src\functions\loadCommands.ts
 
 ```ts
@@ -3641,6 +3721,7 @@ export async function loadCommands<T>(
   }
 }
 ```
+
 ## 48. Directory: src\functions\loadComponents.ts
 
 ```ts
@@ -3668,6 +3749,7 @@ export async function loadComponents<T>(
   }
 }
 ```
+
 ## 49. Directory: src\functions\loadContextCommands.ts
 
 ```ts
@@ -3701,6 +3783,7 @@ export function loadContextCommands(
   }
 }
 ```
+
 ## 50. Directory: src\functions\loadEvents.ts
 
 ```ts
@@ -3720,6 +3803,7 @@ export function loadEvents(client: CustomClient) {
   }
 }
 ```
+
 ## 51. Directory: src\functions\loadReminders.ts
 
 ```ts
@@ -3767,6 +3851,7 @@ export async function loadReminders(client: CustomClient) {
   );
 }
 ```
+
 ## 52. Directory: src\functions\serverStatistic.ts
 
 ```ts
@@ -3915,6 +4000,7 @@ function getRDPInfo() {
   }
 }
 ```
+
 ## 53. Directory: src\functions\setupRest.ts
 
 ```ts
@@ -3922,28 +4008,28 @@ import { REST, Routes } from "discord.js";
 import { loggerBot } from "../utils/Utils";
 import { CustomClient } from "../utils/types";
 
-export function setupRest(client: CustomClient, token: string, clientId: string, guildId: string) {
+export function setupRest(
+  client: CustomClient,
+  token: string,
+  clientId: string,
+  guildId: string
+) {
   const rest = new REST({ version: "9" }).setToken(token);
   loggerBot("Started refreshing application (/) commands.");
   rest
-    .put(
-      Routes.applicationGuildCommands(
-        clientId,
-        guildId
-      ),
-      {
-        body: [
-          ...client.slashCommands.map((command) => command.data.toJSON()),
-          ...client.contextCommands.map((command) => command.data.toJSON()),
-        ],
-      }
-    )
+    .put(Routes.applicationGuildCommands(clientId, guildId), {
+      body: [
+        ...client.slashCommands.map((command) => command.data.toJSON()),
+        ...client.contextCommands.map((command) => command.data.toJSON()),
+      ],
+    })
     .then(() => loggerBot("Successfully registered application commands."))
     .catch((err) =>
       loggerBot(`Error registering application commands: ${err}`, true)
     );
 }
 ```
+
 ## 54. Directory: src\functions\startApiServer.ts
 
 ```ts
@@ -3985,6 +4071,7 @@ export function startApiServer(client: CustomClient, apiPort: string | number) {
   });
 }
 ```
+
 ## 55. Directory: src\index.ts
 
 ```ts
@@ -4075,9 +4162,10 @@ startApiServer(client, process.env.API_PORT || 3000);
 // Login to Discord
 client
   .login(process.env.DISCORD_TOKEN)
-  .then(() => loggerBot("Bot starting up...", false, colorANSI.FG_BRIGHT_GREEN))
+  .then(() => loggerBot("Bot starting up...", false)
   .catch((error) => console.error(`Login error: ${error}`));
 ```
+
 ## 56. Directory: src\utils\instruction.md
 
 ```md
@@ -4115,11 +4203,12 @@ You are Gemini, an AI assistant integrated into this Discord bot, which was crea
 ### Code Blocks and Structured Information
 
 - For code snippets, use Discord's code block syntax:
+```
 
-````
 ```language
 your code here
 ```
+
 ````
 
 - Replace "language" with the appropriate language for syntax highlighting (python, javascript, etc.)
@@ -9404,7 +9493,7 @@ export default (client: CustomClient): void => {
     };
     await serverFunc();
     setInterval(serverFunc, 1000 * 60 * 5);
-    loggerBot("Server statistic loaded", false, colorANSI.FG_BRIGHT_MAGENTA);
+    loggerBot("Server statistic loaded", false);
   });
 };
 ```
@@ -9713,7 +9802,7 @@ export async function loadTimers(client: CustomClient) {
     const timers = await UserTimer.find({});
 
     if (timers.length <= 0) {
-      loggerBot(`No timers to load.`, false, colorANSI.FG_BRIGHT_MAGENTA);
+      loggerBot(`No timers to load.`, false);
       return;
     }
 
@@ -9755,7 +9844,7 @@ export async function loadTimers(client: CustomClient) {
       colorANSI.FG_BRIGHT_MAGENTA
     );
   } catch (error) {
-    loggerBot(`Error loading timers: ${error}`, true, colorANSI.FG_RED);
+    loggerBot(`Error loading timers: ${error}`, true);
   }
 }
 ```
@@ -10072,7 +10161,7 @@ startApiServer(client, process.env.API_PORT || 3000);
 // Login to Discord
 client
   .login(process.env.DISCORD_TOKEN)
-  .then(() => loggerBot("Bot starting up...", false, colorANSI.FG_BRIGHT_GREEN))
+  .then(() => loggerBot("Bot starting up...", false)
   .catch((error) => console.error(`Login error: ${error}`));
 ```
 ## 63. Directory: src\rpc.ts
@@ -10116,7 +10205,7 @@ const setActivity = () => {
 // Login to Discord RPC
 rpc.on("ready", () => {
   setActivity();
-  loggerBot("Activity updated successfully!", false, colorANSI.FG_BRIGHT_CYAN);
+  loggerBot("Activity updated successfully!", false);
 });
 
 if (!clientId) {
@@ -10124,9 +10213,9 @@ if (!clientId) {
 }
 rpc
   .login({ clientId: clientId })
-  .then(() => loggerBot("RPC Login Success!", false, colorANSI.FG_BRIGHT_GREEN))
+  .then(() => loggerBot("RPC Login Success!", false)
   .catch((err) => {
-    loggerBot(`Login Failed: ${err}`, true, colorANSI.FG_BRIGHT_RED);
+    loggerBot(`Login Failed: ${err}`, true);
   });
 ```
 ## 64. Directory: src\utils\instruction.md
@@ -10168,9 +10257,11 @@ You are Gemini, an AI assistant integrated into this Discord bot, which was crea
 - For code snippets, use Discord's code block syntax:
 
 ````
+
 ```language
 your code here
 ```
+
 ````
 
 - Replace "language" with the appropriate language for syntax highlighting (python, javascript, etc.)
@@ -11015,3 +11106,4 @@ Created by:
 # Tasks
 - create the README.md file from the given directory and the given code inside the file above
 FYI: the README.md file will be created in the root directory, and the author of this repository is Erzy.sh
+````

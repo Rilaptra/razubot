@@ -1,3 +1,4 @@
+import chalk from "chalk";
 import {
   ChatInputCommandInteraction,
   ContextMenuCommandInteraction,
@@ -5,13 +6,7 @@ import {
   Interaction,
   MessageComponentInteraction,
 } from "discord.js";
-import {
-  animatedEmojiToUrl,
-  colorANSI,
-  loggerBot,
-  replyEmbed,
-  toColorANSI,
-} from "../utils/Utils";
+import { animatedEmojiToUrl, loggerBot, replyEmbed } from "../utils/Utils";
 import {
   ContextMessageCommand,
   ContextUserCommand,
@@ -127,13 +122,12 @@ export default (client: CustomClient): void => {
         const end = process.hrtime.bigint();
         const timeNeeded = (end - start) / BigInt(1000000);
         loggerBot(
-          `Executed autocomplete command: ${toColorANSI(
-            colorANSI.FG_BRIGHT_YELLOW
-          )}${command.data.name}${toColorANSI(
-            colorANSI.FG_BRIGHT_WHITE
-          )} in ${timeNeeded}ms`,
-          false,
-          colorANSI.FG_BRIGHT_WHITE
+          chalk.whiteBright(
+            `Executed autocomplete command: ${chalk.yellowBright(
+              command.data.name
+            )} in ${timeNeeded}ms`
+          ),
+          false
         );
       } catch (error) {
         handleInteractionError(

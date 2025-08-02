@@ -1,6 +1,7 @@
 import Reminder from "../database/models/Reminder";
 import { CustomClient } from "../utils/types";
-import { colorANSI, loggerBot } from "../utils/Utils";
+import { loggerBot } from "../utils/Utils";
+import chalk from "chalk";
 
 export async function loadReminders(client: CustomClient) {
   const reminders = await Reminder.find({});
@@ -35,9 +36,5 @@ export async function loadReminders(client: CustomClient) {
       timeRemaining <= 0 ? 500 : timeRemaining
     );
   }
-  loggerBot(
-    `Loaded ${reminders.length} reminders`,
-    false,
-    colorANSI.FG_BRIGHT_MAGENTA
-  );
+  loggerBot(chalk.magentaBright(`Loaded ${reminders.length} reminders`), false);
 }

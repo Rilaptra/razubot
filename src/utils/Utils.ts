@@ -1,3 +1,4 @@
+import chalk from "chalk"; // <-- Tambahkan ini
 import {
   Message,
   APIEmbedField,
@@ -92,57 +93,24 @@ export function truncate(str: string, length: number): string {
   return str.length > length ? `${str.substring(0, length)}...` : str;
 }
 
-export function toColorANSI(color: number): string {
-  if (color >= 0 && color <= 7) {
-    // Warna dasar
-    return `\x1b[3${color}m`;
-  } else if (color >= 8 && color <= 15) {
-    // Warna cerah
-    return `\x1b[9${color - 8}m`;
-  } else if (color >= 16 && color <= 231) {
-    // Warna 256
-    return `\x1b[38;5;${color}m`;
-  } else if (color >= 232 && color <= 255) {
-    // Warna abu-abu dengan variasi
-    return `\x1b[38;5;${color}m`;
-  } else {
-    throw new Error(`Warna tidak valid: ${color}`);
-  }
-}
-
-export function colorizeTextTerminal(
-  text: string,
-  color: number,
-  bold: boolean = false
-): string {
-  const ansiColor = toColorANSI(color);
-  const boldCode = bold ? "\x1b[1m" : "";
-  return ansiColor + boldCode + text + "\x1b[0m";
-}
+// HAPUS FUNGSI toColorANSI DAN colorizeTextTerminal
 
 /**
  * Prints a message to the console with a timestamp and colored text
  * @param message the message to be logged
  * @param isError whether the message is an error or not
- * @param customColor the color to be used for the message, if not specified it defaults to yellow
  * @returns null
  */
-export function loggerBot(message: any, isError = false, customColor?: number) {
-  console.log(
-    `[${colorizeTextTerminal(
-      formatDate(new Date()),
-      colorANSI.FG_BRIGHT_GREEN
-    )}] ${
-      isError
-        ? colorizeTextTerminal(" ERROR ", bgColorANSI.BG_BRIGHT_RED, true)
-        : colorizeTextTerminal(" INFO ", bgColorANSI.BG_BRIGHT_GREEN, true)
-    } ${colorizeTextTerminal(
-      message.toString(),
-      isError
-        ? colorANSI.FG_BRIGHT_RED
-        : customColor || colorANSI.FG_BRIGHT_YELLOW
-    )}`
-  );
+export function loggerBot(message: any, isError = false) {
+  const timestamp = chalk.greenBright(`[${formatDate(new Date())}]`);
+  const label = isError
+    ? chalk.bgRedBright.bold(" ERROR ")
+    : chalk.bgGreenBright.bold(" INFO ");
+  const msg = isError
+    ? chalk.redBright(message.toString())
+    : chalk.yellowBright(message.toString());
+
+  console.log(`${timestamp} ${label} ${msg}`);
   return null;
 }
 
@@ -432,7 +400,7 @@ function getDefaultThumbnail(type?: string): { url: string } | undefined {
  *
  * @param emojiOrEmojis - The string to extract data from
  * @returns An object with `animated`, `name`, and `id` properties, or
- *   `null` if the string is not in the correct format
+ * `null` if the string is not in the correct format
  */
 export function extractEmojiData(emojiOrEmojis: string): EmojiData | null {
   if (!emojiOrEmojis.startsWith("<")) return null;
@@ -480,41 +448,4 @@ function isReplyInteraction(
     interaction instanceof ButtonInteraction ||
     interaction instanceof ModalSubmitInteraction
   );
-}
-
-export enum colorANSI {
-  FG_BLACK = 0,
-  FG_RED = 1,
-  FG_GREEN = 2,
-  FG_YELLOW = 3,
-  FG_BLUE = 4,
-  FG_MAGENTA = 5,
-  FG_CYAN = 6,
-  FG_WHITE = 7,
-  FG_DARK_GREY = 8,
-  FG_BRIGHT_RED = 9,
-  FG_BRIGHT_GREEN = 10,
-  FG_BRIGHT_YELLOW = 11,
-  FG_BRIGHT_BLUE = 12,
-  FG_BRIGHT_MAGENTA = 13,
-  FG_BRIGHT_CYAN = 14,
-  FG_BRIGHT_WHITE = 15,
-}
-export enum bgColorANSI {
-  BG_BLACK = 40,
-  BG_RED = 41,
-  BG_GREEN = 42,
-  BG_YELLOW = 43,
-  BG_BLUE = 44,
-  BG_MAGENTA = 45,
-  BG_CYAN = 46,
-  BG_WHITE = 47,
-  BG_DARK_GREY = 100,
-  BG_BRIGHT_RED = 101,
-  BG_BRIGHT_GREEN = 102,
-  BG_BRIGHT_YELLOW = 103,
-  BG_BRIGHT_BLUE = 104,
-  BG_BRIGHT_MAGENTA = 105,
-  BG_BRIGHT_CYAN = 106,
-  BG_BRIGHT_WHITE = 107,
 }

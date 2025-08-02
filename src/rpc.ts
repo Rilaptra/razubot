@@ -1,5 +1,5 @@
 import * as DiscordRPC from "discord-rpc";
-import { colorANSI, loggerBot } from "./utils/Utils";
+import { loggerBot } from "./utils/Utils";
 import * as dotenv from "dotenv";
 dotenv.config();
 
@@ -36,7 +36,7 @@ const setActivity = () => {
 // Login to Discord RPC
 rpc.on("ready", () => {
   setActivity();
-  loggerBot("Activity updated successfully!", false, colorANSI.FG_BRIGHT_CYAN);
+  loggerBot("Activity updated successfully!", false);
 });
 
 if (!clientId) {
@@ -44,7 +44,7 @@ if (!clientId) {
 }
 rpc
   .login({ clientId: clientId })
-  .then(() => loggerBot("RPC Login Success!", false, colorANSI.FG_BRIGHT_GREEN))
+  .then(() => loggerBot("RPC Login Success!", false))
   .catch((err) => {
-    loggerBot(`Login Failed: ${err}`, true, colorANSI.FG_BRIGHT_RED);
+    loggerBot(`Login Failed: ${err}`, true);
   });

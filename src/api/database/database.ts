@@ -33,7 +33,7 @@ router.get("/:method/:id", async (req, res) => {
         res.setHeader("Cache-Control", "public, max-age=31536000"); // 1 year
 
         // Send the image data to the client.
-        res.send(image.imageData);
+        res.send(image.imageUrl);
       } catch (error) {
         res.status(500).send({
           message: "Internal server error",

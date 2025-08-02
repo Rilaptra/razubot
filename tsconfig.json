@@ -10,6 +10,7 @@
     "skipLibCheck": true,
     "strictNullChecks": true,
     "outDir": "dist",
+    "esModuleInterop": true,
     "rootDir": "./src"
   },
   "include": ["src/**/*"],

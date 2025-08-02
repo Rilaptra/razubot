@@ -1,5 +1,5 @@
 import { Activity, ActivityType, PresenceManager } from "discord.js";
-import { colorANSI, loggerBot } from "../utils/Utils";
+import { loggerBot } from "../utils/Utils";
 import { config } from "../config";
 import { loadReminders } from "../functions/loadReminders";
 import { CustomClient } from "../utils/types";
@@ -9,11 +9,7 @@ import { loadTimers } from "../functions/loadTimer";
 export default (client: CustomClient): void => {
   client.on("ready", async () => {
     if (!client.user) return loggerBot("User not found", true);
-    loggerBot(
-      `Logged in as ${client.user.tag}!`,
-      false,
-      colorANSI.FG_BRIGHT_CYAN
-    );
+    loggerBot(`Logged in as ${client.user.tag}!`, false);
 
     // const rpAssets: RawRichPresenceAssets = {};
     // const rp = new RichPresenceAssets(rpActivity, rpAssets);
@@ -31,8 +27,7 @@ export default (client: CustomClient): void => {
 
     loggerBot(
       `Set presence to: ${client.user?.presence.activities[0].name}`,
-      false,
-      colorANSI.FG_BRIGHT_MAGENTA
+      false
     );
 
     // load reminders and timeouts
@@ -53,6 +48,6 @@ export default (client: CustomClient): void => {
     };
     await serverFunc();
     setInterval(serverFunc, 1000 * 60 * 5);
-    loggerBot("Server statistic loaded", false, colorANSI.FG_BRIGHT_MAGENTA);
+    loggerBot("Server statistic loaded", false);
   });
 };

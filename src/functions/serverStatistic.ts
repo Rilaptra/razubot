@@ -1,5 +1,4 @@
 import { Guild } from "discord.js";
-import { colorANSI, loggerBot } from "../utils/Utils";
 
 export function serverStatistic(guild: Guild) {
   const channelId = {

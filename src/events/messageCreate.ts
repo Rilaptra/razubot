@@ -1,6 +1,7 @@
+import chalk from "chalk";
 import { ChannelType, Message } from "discord.js";
 import { config } from "../config";
-import { colorANSI, loggerBot, parseArgs, replyEmbed } from "../utils/Utils";
+import { loggerBot, parseArgs, replyEmbed } from "../utils/Utils";
 import { CustomClient } from "../utils/types";
 
 export default (client: CustomClient): void => {
@@ -50,11 +51,7 @@ export default (client: CustomClient): void => {
           });
       }
       await command.execute(message as Message<true>, args, client);
-      loggerBot(
-        `Executed command: ${commandName}`,
-        false,
-        colorANSI.FG_BRIGHT_WHITE
-      );
+      loggerBot(chalk.whiteBright(`Executed command: ${commandName}`), false);
     } catch (error) {
       loggerBot(`Error executing message command: ${error}`, true);
       replyEmbed(message, {
