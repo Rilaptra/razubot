@@ -1,6 +1,7 @@
-import { PermissionFlagsBits, type Collection } from "discord.js";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { type Collection, PermissionFlagsBits } from "discord.js";
 
 type LoadableCommand = {
   category?: string;

@@ -1,4 +1,5 @@
 import { PermissionFlagsBits } from "discord.js";
+
 import type { MessageCommand } from "../../../utils/types";
 import { loggerBot, replyEmbed, sendAdminLog } from "../../../utils/Utils";
 
@@ -19,9 +20,7 @@ const command: MessageCommand = {
       });
     }
 
-    if (
-      !message.guild.members.me?.permissions.has(PermissionFlagsBits.BanMembers)
-    ) {
+    if (!message.guild.members.me?.permissions.has(PermissionFlagsBits.BanMembers)) {
       return replyEmbed(message, {
         title: "Error",
         description: "I do not have permission to unban members.",

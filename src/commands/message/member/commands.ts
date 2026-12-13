@@ -1,4 +1,5 @@
 import { ActionRowBuilder, StringSelectMenuBuilder } from "discord.js";
+
 import type { MessageCommand } from "../../../utils/types";
 
 const command: MessageCommand = {

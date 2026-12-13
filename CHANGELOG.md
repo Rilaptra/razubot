@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.0.0] - 2026-12-13
 
+### 🔧 Changed
+
+- Initialize GitHub Actions workflows for CI, pull request checks, binary building, and automated releases.
+- Add Dependabot configuration for dependency updates.
+- Configure project metadata with `ship.config.json`, `bunfig.toml`, and `.gitattributes`.
+
+## [3.0.0] - 2026-12-13
+
 ### 💥 Breaking Changes
 
 - **Runtime & Dependencies:** Migrated fully to Bun v1.4.5+ native APIs, trimming down to only 2 runtime dependencies (`discord.js` and `@google/genai`). Removed legacy packages including `express`, `mongoose`, `axios`, `chalk`, `dotenv`, and `discord-rpc`.

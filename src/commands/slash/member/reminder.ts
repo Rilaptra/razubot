@@ -4,6 +4,7 @@ import {
   MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
+
 import { ReminderRepo } from "../../../database/db";
 import type { SlashCommand } from "../../../utils/types";
 import { buildEmbed, loggerBot } from "../../../utils/Utils";
@@ -45,9 +46,7 @@ const command: SlashCommand = {
         .setMaxValue(59)
         .setRequired(true),
     )
-    .addStringOption((option) =>
-      option.setName("task").setDescription("Task").setRequired(true),
-    )
+    .addStringOption((option) => option.setName("task").setDescription("Task").setRequired(true))
     .addStringOption((option) =>
       option
         .setName("date")
@@ -87,14 +86,7 @@ const command: SlashCommand = {
     if (dateString) {
       const [day, month, rawYear] = dateString.split("/").map(Number);
       const fullYear = rawYear < 100 ? 2000 + rawYear : rawYear;
-      reminderDate = new Date(
-        fullYear,
-        month - 1,
-        day,
-        hours,
-        minutes,
-        seconds,
-      );
+      reminderDate = new Date(fullYear, month - 1, day, hours, minutes, seconds);
 
       if (
         Number.isNaN(reminderDate.getTime()) ||

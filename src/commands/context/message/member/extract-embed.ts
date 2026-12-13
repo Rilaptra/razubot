@@ -1,10 +1,11 @@
 import {
+  type APIEmbed,
   AttachmentBuilder,
   Colors,
   ContextMenuCommandBuilder,
   MessageFlags,
-  type APIEmbed,
 } from "discord.js";
+
 import type { ContextMessageCommand } from "../../../../utils/types";
 import { buildEmbed, replyEmbed } from "../../../../utils/Utils";
 
@@ -61,8 +62,7 @@ const command: ContextMessageCommand = {
           : [
               buildEmbed(interaction, {
                 title: "Extracted Embeds",
-                description:
-                  "Embed JSON was too large, attached as `.json` files.",
+                description: "Embed JSON was too large, attached as `.json` files.",
                 type: "success",
               }),
             ],

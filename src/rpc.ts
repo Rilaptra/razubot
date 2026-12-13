@@ -1,6 +1,7 @@
 import { createConnection, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 import { loggerBot } from "./utils/Utils";
 
 function encodeFrame(opcode: number, payload: unknown): Buffer {
@@ -15,12 +16,7 @@ function getIpcPath(index = 0): string {
   if (process.platform === "win32") {
     return `\\\\?\\pipe\\discord-ipc-${index}`;
   }
-  const base =
-    Bun.env.XDG_RUNTIME_DIR ||
-    Bun.env.TMPDIR ||
-    Bun.env.TMP ||
-    Bun.env.TEMP ||
-    tmpdir();
+  const base = Bun.env.XDG_RUNTIME_DIR || Bun.env.TMPDIR || Bun.env.TMP || Bun.env.TEMP || tmpdir();
   return join(base, `discord-ipc-${index}`);
 }
 

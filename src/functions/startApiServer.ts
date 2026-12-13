@@ -6,8 +6,7 @@ import { ansi, loggerBot } from "../utils/Utils";
 export const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "Origin, X-Requested-With, Content-Type, Accept, Authorization",
+  "Access-Control-Allow-Headers": "Origin, X-Requested-With, Content-Type, Accept, Authorization",
 };
 
 export function jsonResponse(body: unknown, status = 200): Response {
@@ -46,11 +45,7 @@ export function startApiServer(
         OPTIONS: corsPreflight,
       },
       "/api/database": {
-        GET: () =>
-          jsonResponse(
-            { message: "Missing method or id", code: "BAD_REQUEST" },
-            400,
-          ),
+        GET: () => jsonResponse({ message: "Missing method or id", code: "BAD_REQUEST" }, 400),
         OPTIONS: corsPreflight,
       },
       "/api/database/:method/:id": {
@@ -64,8 +59,6 @@ export function startApiServer(
     },
   });
 
-  loggerBot(
-    `${ansi.cyan}Native Bun API server listening on port ${server.port}${ansi.reset}`,
-  );
+  loggerBot(`${ansi.cyan}Native Bun API server listening on port ${server.port}${ansi.reset}`);
   return server;
 }

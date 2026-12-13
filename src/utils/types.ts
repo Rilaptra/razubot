@@ -13,6 +13,7 @@ import type {
   StringSelectMenuInteraction,
   UserContextMenuCommandInteraction,
 } from "discord.js";
+
 import type { DaemonScheduler } from "../services/scheduler";
 
 export interface CommandOptions {
@@ -52,40 +53,22 @@ export interface UserTimerData extends TimerData {
 }
 
 export type MessageCommand = CommandOptions & {
-  execute: (
-    message: Message<true>,
-    args: string[],
-    client: CustomClient,
-  ) => Promise<unknown>;
+  execute: (message: Message<true>, args: string[], client: CustomClient) => Promise<unknown>;
 };
 
 export interface DMCommand extends CommandOptions {
-  execute: (
-    message: Message<false>,
-    args: string[],
-    client: CustomClient,
-  ) => Promise<unknown>;
+  execute: (message: Message<false>, args: string[], client: CustomClient) => Promise<unknown>;
 }
 
 export interface TriggerCommand {
   name: string;
-  execute: (
-    message: Message,
-    args: string[],
-    client: CustomClient,
-  ) => Promise<unknown>;
+  execute: (message: Message, args: string[], client: CustomClient) => Promise<unknown>;
 }
 
 export interface SlashCommand {
   data: Pick<SlashCommandBuilder, "name" | "description" | "toJSON">;
-  autocomplete?: (
-    interaction: AutocompleteInteraction,
-    client: CustomClient,
-  ) => Promise<unknown>;
-  execute: (
-    interaction: ChatInputCommandInteraction,
-    client: CustomClient,
-  ) => Promise<unknown>;
+  autocomplete?: (interaction: AutocompleteInteraction, client: CustomClient) => Promise<unknown>;
+  execute: (interaction: ChatInputCommandInteraction, client: CustomClient) => Promise<unknown>;
   category?: "admin" | "member";
   isAdmin?: boolean;
 }
@@ -112,16 +95,10 @@ export interface ContextUserCommand extends ContextCommand {
 
 export interface ButtonComponent {
   customId: string;
-  execute: (
-    interaction: ButtonInteraction,
-    client: CustomClient,
-  ) => Promise<unknown>;
+  execute: (interaction: ButtonInteraction, client: CustomClient) => Promise<unknown>;
 }
 
 export interface SelectMenuComponent {
   customId: string;
-  execute: (
-    interaction: StringSelectMenuInteraction,
-    client: CustomClient,
-  ) => Promise<unknown>;
+  execute: (interaction: StringSelectMenuInteraction, client: CustomClient) => Promise<unknown>;
 }

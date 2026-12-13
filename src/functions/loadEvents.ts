@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+
 import type { CustomClient } from "../utils/types";
 
 export async function loadEvents(client: CustomClient): Promise<void> {

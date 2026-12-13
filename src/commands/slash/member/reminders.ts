@@ -4,14 +4,11 @@ import {
   InteractionContextType,
   SlashCommandBuilder,
 } from "discord.js";
+
 import { config } from "../../../config";
 import { ReminderRepo } from "../../../database/db";
 import type { SlashCommand } from "../../../utils/types";
-import {
-  animatedEmojiToUrl,
-  loggerBot,
-  replyEmbed,
-} from "../../../utils/Utils";
+import { animatedEmojiToUrl, loggerBot, replyEmbed } from "../../../utils/Utils";
 
 const command: SlashCommand = {
   data: new SlashCommandBuilder()

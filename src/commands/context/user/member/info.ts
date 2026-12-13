@@ -1,4 +1,5 @@
 import { ContextMenuCommandBuilder } from "discord.js";
+
 import { config } from "../../../../config";
 import type { ContextUserCommand } from "../../../../utils/types";
 import { replyEmbed } from "../../../../utils/Utils";
@@ -10,9 +11,7 @@ const command: ContextUserCommand = {
     .setIntegrationTypes(0, 1)
     .setContexts(0, 1, 2),
   execute: async (interaction, client) => {
-    const user = await client.users
-      .fetch(interaction.targetId)
-      .catch(() => null);
+    const user = await client.users.fetch(interaction.targetId).catch(() => null);
     if (!user) {
       return replyEmbed(interaction, {
         title: "Error",
@@ -44,9 +43,7 @@ const command: ContextUserCommand = {
         },
         {
           name: `${config.media.emojis.arrow_kanan} Is a Bot`,
-          value: user.bot
-            ? `Yes ${config.media.emojis.yes}`
-            : `No ${config.media.emojis.no}`,
+          value: user.bot ? `Yes ${config.media.emojis.yes}` : `No ${config.media.emojis.no}`,
           inline: true,
         },
         {

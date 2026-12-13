@@ -1,18 +1,13 @@
 import type { APIEmbed, MessageCreateOptions } from "discord.js";
+
 import { jsonResponse } from "../../functions/startApiServer";
 import type { CustomClient } from "../../utils/types";
 import { loggerBot } from "../../utils/Utils";
 
-export async function handleGetChannel(
-  id: string,
-  client: CustomClient,
-): Promise<Response> {
+export async function handleGetChannel(id: string, client: CustomClient): Promise<Response> {
   const channel = await client.channels.fetch(id).catch(() => null);
   if (!channel) {
-    return jsonResponse(
-      { message: "Channel not found", code: "NOT_FOUND" },
-      404,
-    );
+    return jsonResponse({ message: "Channel not found", code: "NOT_FOUND" }, 404);
   }
   return jsonResponse({ channel });
 }
@@ -33,34 +28,22 @@ export async function handlePostChannel(
 
   const channel = await client.channels.fetch(id).catch(() => null);
   if (!channel) {
-    return jsonResponse(
-      { message: "Channel not found", code: "NOT_FOUND" },
-      404,
-    );
+    return jsonResponse({ message: "Channel not found", code: "NOT_FOUND" }, 404);
   }
 
   if (!channel.isSendable()) {
-    return jsonResponse(
-      { message: "Channel is not sendable", code: "BAD_REQUEST" },
-      400,
-    );
+    return jsonResponse({ message: "Channel is not sendable", code: "BAD_REQUEST" }, 400);
   }
 
   let body: ChannelPostBody;
   try {
     body = (await req.json()) as ChannelPostBody;
   } catch {
-    return jsonResponse(
-      { message: "Invalid JSON payload", code: "BAD_REQUEST" },
-      400,
-    );
+    return jsonResponse({ message: "Invalid JSON payload", code: "BAD_REQUEST" }, 400);
   }
 
   if (!Array.isArray(body?.embeds) || body.embeds.length === 0) {
-    return jsonResponse(
-      { message: "Missing embeds", code: "MISSING_EMBEDS" },
-      400,
-    );
+    return jsonResponse({ message: "Missing embeds", code: "MISSING_EMBEDS" }, 400);
   }
 
   try {
@@ -70,8 +53,7 @@ export async function handlePostChannel(
         parsedColor = embed.color;
       } else if (typeof embed.color === "string") {
         parsedColor =
-          Bun.color(embed.color, "number") ??
-          Number.parseInt(embed.color.replace("#", ""), 16);
+          Bun.color(embed.color, "number") ?? Number.parseInt(embed.color.replace("#", ""), 16);
       }
       return {
         ...embed,
@@ -83,9 +65,6 @@ export async function handlePostChannel(
     return jsonResponse({ message: "Success" }, 200);
   } catch (error) {
     loggerBot(`Failed to send API message: ${error}`, true);
-    return jsonResponse(
-      { message: "Failed to send message", code: "INTERNAL_SERVER_ERROR" },
-      500,
-    );
+    return jsonResponse({ message: "Failed to send message", code: "INTERNAL_SERVER_ERROR" }, 500);
   }
 }

@@ -1,5 +1,7 @@
-import type { Guild } from "discord.js";
 import { cpus, freemem, totalmem, uptime } from "node:os";
+
+import type { Guild } from "discord.js";
+
 import { config } from "../config";
 import { loggerBot } from "../utils/Utils";
 
@@ -16,12 +18,7 @@ function readCpuSnapshot(): CpuSnapshot {
   let total = 0;
   for (const cpu of cpus()) {
     idle += cpu.times.idle;
-    total +=
-      cpu.times.user +
-      cpu.times.nice +
-      cpu.times.sys +
-      cpu.times.idle +
-      cpu.times.irq;
+    total += cpu.times.user + cpu.times.nice + cpu.times.sys + cpu.times.idle + cpu.times.irq;
   }
   return { idle, total };
 }
@@ -33,9 +30,7 @@ function getSystemMetrics() {
   prevCpu = current;
 
   const cpuPercent =
-    totalDelta > 0
-      ? Math.max(0, Math.min(100, (1 - idleDelta / totalDelta) * 100))
-      : 0;
+    totalDelta > 0 ? Math.max(0, Math.min(100, (1 - idleDelta / totalDelta) * 100)) : 0;
 
   const totalGb = totalmem() / 1024 ** 3;
   const usedGb = (totalmem() - freemem()) / 1024 ** 3;
@@ -53,11 +48,7 @@ function getSystemMetrics() {
   };
 }
 
-async function renameIfChanged(
-  guild: Guild,
-  channelId: string,
-  nextName: string,
-): Promise<void> {
+async function renameIfChanged(guild: Guild, channelId: string, nextName: string): Promise<void> {
   if (lastChannelNames.get(channelId) === nextName) return;
   const channel = guild.channels.cache.get(channelId);
   if (!channel || !("setName" in channel)) return;
@@ -93,11 +84,7 @@ export async function serverStatistic(guild: Guild): Promise<void> {
   await Promise.all([
     renameIfChanged(guild, channels.buyer, `✨ • ⟩ Buyer: ${buyers}`),
     renameIfChanged(guild, channels.visitor, `👀 • ⟩ Visitor: ${visitors}`),
-    renameIfChanged(
-      guild,
-      channels.member,
-      `👤 • ⟩ Member: ${guild.memberCount}`,
-    ),
+    renameIfChanged(guild, channels.member, `👤 • ⟩ Member: ${guild.memberCount}`),
     renameIfChanged(guild, channels.bot, `🤖 • ⟩ Bot: ${bots}`),
     renameIfChanged(
       guild,

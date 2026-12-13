@@ -1,11 +1,9 @@
-import type { Collection } from "discord.js";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import type {
-  ContextCommand,
-  ContextMessageCommand,
-  ContextUserCommand,
-} from "../utils/types";
+
+import type { Collection } from "discord.js";
+
+import type { ContextCommand, ContextMessageCommand, ContextUserCommand } from "../utils/types";
 
 export async function loadContextCommands(
   dirPath: string,

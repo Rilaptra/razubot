@@ -1,13 +1,14 @@
 import {
   ActionRowBuilder,
+  type APIEmbedField,
   ButtonBuilder,
   ButtonStyle,
-  type APIEmbedField,
   type Collection,
   type GuildEmoji,
   type Message,
   type MessageComponentInteraction,
 } from "discord.js";
+
 import { config } from "../../../config";
 import type { MessageCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
@@ -53,9 +54,7 @@ const sendEmojiList = async (
   const generateEmbed = (pageIndex: number) => {
     return {
       title: `${titlePrefix} Emojis ${
-        fieldChunks.length > 1
-          ? `(Page ${pageIndex + 1}/${fieldChunks.length})`
-          : ""
+        fieldChunks.length > 1 ? `(Page ${pageIndex + 1}/${fieldChunks.length})` : ""
       }`,
       fields: fieldChunks[pageIndex],
       color: 0x00ff00,
@@ -84,8 +83,7 @@ const sendEmojiList = async (
 
   const collector = embedMessage.createMessageComponentCollector({
     filter: (i: MessageComponentInteraction) =>
-      (i.customId === "prev" || i.customId === "next") &&
-      i.user.id === message.author.id,
+      (i.customId === "prev" || i.customId === "next") && i.user.id === message.author.id,
     time: 60_000,
   });
 
@@ -111,10 +109,7 @@ const sendEmojiList = async (
   });
 };
 
-const displayEmojiDetails = async (
-  message: Message<true>,
-  emoji: GuildEmoji,
-) => {
+const displayEmojiDetails = async (message: Message<true>, emoji: GuildEmoji) => {
   return replyEmbed(message, {
     title: `Emoji details`,
     fields: [
@@ -123,9 +118,7 @@ const displayEmojiDetails = async (
       {
         name: "Animated",
         value: `${
-          emoji.animated
-            ? `Yes ${config.media.emojis.yes}`
-            : `No ${config.media.emojis.no}`
+          emoji.animated ? `Yes ${config.media.emojis.yes}` : `No ${config.media.emojis.no}`
         }`,
         inline: true,
       },
@@ -156,14 +149,8 @@ const command: MessageCommand = {
     await message.guild.emojis.fetch();
 
     if (args.length === 0) {
-      const animatedEmojiFields = createEmojiFields(
-        message.guild.emojis.cache,
-        true,
-      );
-      const staticEmojiFields = createEmojiFields(
-        message.guild.emojis.cache,
-        false,
-      );
+      const animatedEmojiFields = createEmojiFields(message.guild.emojis.cache, true);
+      const staticEmojiFields = createEmojiFields(message.guild.emojis.cache, false);
 
       await sendEmojiList(message, staticEmojiFields, "Static");
       await sendEmojiList(message, animatedEmojiFields, "Animated");

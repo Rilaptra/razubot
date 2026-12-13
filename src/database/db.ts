@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+
 import type { UserTimerData } from "../utils/types";
 
 export interface ReminderRecord {
@@ -93,10 +94,7 @@ db.run(`
   );
 `);
 
-const stmtInsertReminder = db.query<
-  { id: number },
-  [number, string, string, number]
->(
+const stmtInsertReminder = db.query<{ id: number }, [number, string, string, number]>(
   "INSERT INTO reminders (due_at, task, user_id, created_at) VALUES (?, ?, ?, ?) RETURNING id",
 );
 const stmtFindRemindersByUser = db.query<ReminderRecord, [string]>(
@@ -108,9 +106,7 @@ const stmtFindDueReminders = db.query<ReminderRecord, [number]>(
 const stmtNextReminderAt = db.query<{ next_at: number | null }, []>(
   "SELECT MIN(due_at) AS next_at FROM reminders",
 );
-const stmtDeleteReminderById = db.query<void, [number]>(
-  "DELETE FROM reminders WHERE id = ?",
-);
+const stmtDeleteReminderById = db.query<void, [number]>("DELETE FROM reminders WHERE id = ?");
 const stmtDeleteAllReminders = db.query<void, []>("DELETE FROM reminders");
 
 export const ReminderRepo = {
@@ -142,10 +138,7 @@ export const ReminderRepo = {
   },
 };
 
-const stmtUpsertTimer = db.query<
-  void,
-  [string, string, number, string, string, number]
->(
+const stmtUpsertTimer = db.query<void, [string, string, number, string, string, number]>(
   `INSERT INTO user_timers (user_id, name, current_cycle, cycle_json, timestamps_json, next_at)
    VALUES (?, ?, ?, ?, ?, ?)
    ON CONFLICT(user_id) DO UPDATE SET
@@ -167,9 +160,7 @@ const stmtNextTimerAt = db.query<{ next_at: number | null }, []>(
 const stmtAdvanceTimer = db.query<void, [number, number, string]>(
   "UPDATE user_timers SET current_cycle = ?, next_at = ? WHERE user_id = ?",
 );
-const stmtDeleteTimerByUser = db.query<void, [string]>(
-  "DELETE FROM user_timers WHERE user_id = ?",
-);
+const stmtDeleteTimerByUser = db.query<void, [string]>("DELETE FROM user_timers WHERE user_id = ?");
 
 function mapTimerRow(row: RawTimerRow): UserTimerData {
   return {
@@ -214,10 +205,7 @@ export const TimerRepo = {
 const stmtFindImagenById = db.query<ImagenRecord, [string]>(
   "SELECT id, prompt, user_id, image_url, created_at FROM imagens WHERE id = ?",
 );
-const stmtInsertImagen = db.query<
-  void,
-  [string, string, string, string, number]
->(
+const stmtInsertImagen = db.query<void, [string, string, string, string, number]>(
   "INSERT INTO imagens (id, prompt, user_id, image_url, created_at) VALUES (?, ?, ?, ?, ?)",
 );
 

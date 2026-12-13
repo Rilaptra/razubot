@@ -6,8 +6,7 @@ const trigger: TriggerCommand = {
   name: "+rep",
   execute: async (message, args, client) => {
     const mentionsOwner =
-      message.mentions.users.has(config.owner) ||
-      args.some((arg) => arg.includes(config.owner));
+      message.mentions.users.has(config.owner) || args.some((arg) => arg.includes(config.owner));
 
     if (!mentionsOwner) {
       return replyEmbed(message, {

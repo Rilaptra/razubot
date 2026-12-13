@@ -1,4 +1,5 @@
 import { AttachmentBuilder } from "discord.js";
+
 import { config } from "../../config";
 import type { ButtonComponent } from "../../utils/types";
 import { animatedEmojiToUrl, loggerBot, replyEmbed } from "../../utils/Utils";
@@ -6,9 +7,7 @@ import { animatedEmojiToUrl, loggerBot, replyEmbed } from "../../utils/Utils";
 const button: ButtonComponent = {
   customId: "svg",
   execute: async (interaction) => {
-    const rumus = interaction.customId.slice(
-      interaction.customId.indexOf(":") + 1,
-    );
+    const rumus = interaction.customId.slice(interaction.customId.indexOf(":") + 1);
     if (!rumus || !interaction.customId.includes(":")) {
       return replyEmbed(interaction, {
         title: "Format customId tidak valid",

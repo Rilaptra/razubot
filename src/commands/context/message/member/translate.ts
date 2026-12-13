@@ -1,15 +1,16 @@
 import {
-  ComponentType,
-  ContextMenuCommandBuilder,
-  EmbedBuilder,
-  MessageFlags,
   type APIEmbed,
   type ButtonInteraction,
   type CacheType,
+  ComponentType,
+  ContextMenuCommandBuilder,
+  EmbedBuilder,
   type Message,
+  MessageFlags,
   type ModalSubmitInteraction,
   type StringSelectMenuInteraction,
 } from "discord.js";
+
 import {
   createReplyButton,
   parseReplyButtonId,
@@ -25,11 +26,7 @@ import {
   createLanguageSelectMenu,
   TRANSLATE_SELECT_ID_PREFIX,
 } from "../../../../components/selectMenus/translateLanguageSelect";
-import {
-  detectLanguage,
-  GeminiAI,
-  translateText,
-} from "../../../../services/gemini";
+import { detectLanguage, GeminiAI, translateText } from "../../../../services/gemini";
 import type { ContextMessageCommand } from "../../../../utils/types";
 import { loggerBot } from "../../../../utils/Utils";
 
@@ -50,8 +47,7 @@ const command: ContextMessageCommand = {
     if (!Bun.env.GEMINI_API_KEY) {
       await interaction
         .editReply({
-          content:
-            "Configuration error: GEMINI_API_KEY is not set. Please contact the bot owner.",
+          content: "Configuration error: GEMINI_API_KEY is not set. Please contact the bot owner.",
         })
         .catch(() => {});
       return;
@@ -72,10 +68,7 @@ const command: ContextMessageCommand = {
     const originalLanguage = await detectLanguage(textToDetect);
 
     // 4. Buat Select Menu using component function
-    const selectRow = createLanguageSelectMenu(
-      interaction.id,
-      originalLanguage,
-    );
+    const selectRow = createLanguageSelectMenu(interaction.id, originalLanguage);
 
     // 5. Tampilkan Select Menu (edit reply awal) dan dapatkan Message object
     let selectMessage: Message;
@@ -104,12 +97,11 @@ const command: ContextMessageCommand = {
         i.customId === `${TRANSLATE_SELECT_ID_PREFIX}${interaction.id}`;
 
       // Panggil awaitMessageComponent pada message yang berisi select menu
-      selectInteraction =
-        await selectMessage.awaitMessageComponent<ComponentType.StringSelect>({
-          filter: collectorFilter,
-          componentType: ComponentType.StringSelect,
-          time: 60_000, // Timeout 60 detik
-        });
+      selectInteraction = await selectMessage.awaitMessageComponent<ComponentType.StringSelect>({
+        filter: collectorFilter,
+        componentType: ComponentType.StringSelect,
+        time: 60_000, // Timeout 60 detik
+      });
     } catch (error) {
       loggerBot("Translation language selection timed out.", false);
       try {
@@ -129,9 +121,7 @@ const command: ContextMessageCommand = {
     try {
       await selectInteraction.update({
         content: `Translating from ${
-          originalLanguage === "unknown"
-            ? "detected language"
-            : originalLanguage
+          originalLanguage === "unknown" ? "detected language" : originalLanguage
         } to **${targetLanguage}**... (This might take a moment)`,
         components: [], // Hapus select menu setelah dipilih
       });
@@ -180,31 +170,23 @@ const command: ContextMessageCommand = {
     });
 
     // 9. Buat Tombol Reply using component function
-    const buttonRow = createReplyButton(
-      interaction.id,
-      originalLanguage,
-      targetLanguage,
-    );
+    const buttonRow = createReplyButton(interaction.id, originalLanguage, targetLanguage);
 
     // 10. Tampilkan Hasil Terjemahan + Tombol
     let finalContent = translated.content || undefined; // Hanya set jika ada isi
 
     if (
       !finalContent &&
-      finalEmbeds.every(
-        (e) => !e.data.description || e.data.description.startsWith("["),
-      )
+      finalEmbeds.every((e) => !e.data.description || e.data.description.startsWith("["))
     ) {
       // Jika tidak ada konten DAN semua deskripsi embed kosong atau error
-      finalContent =
-        "No translatable text found or an error occurred during translation.";
+      finalContent = "No translatable text found or an error occurred during translation.";
       translationErrorOccurred = false; // Reset flag karena ini pesan info, bukan error parsial
     }
 
     if (translationErrorOccurred) {
       finalContent =
-        (finalContent ? finalContent + "\n\n" : "") +
-        "⚠️ Some parts could not be translated.";
+        (finalContent ? finalContent + "\n\n" : "") + "⚠️ Some parts could not be translated.";
     }
 
     // Gunakan editReply dari interaksi awal untuk menampilkan hasil akhir
@@ -221,8 +203,7 @@ const command: ContextMessageCommand = {
       // Coba kirim pesan follow-up jika edit gagal
       try {
         await interaction.followUp({
-          content:
-            "Failed to display the full translation result in the original message.",
+          content: "Failed to display the full translation result in the original message.",
           flags: MessageFlags.Ephemeral,
         });
       } catch {
@@ -233,10 +214,7 @@ const command: ContextMessageCommand = {
 
     // Jangan lanjutkan menunggu tombol jika tidak ditampilkan
     if (originalLanguage === "unknown") {
-      loggerBot(
-        "Original language unknown, not waiting for reply button.",
-        false,
-      );
+      loggerBot("Original language unknown, not waiting for reply button.", false);
       return;
     }
 
@@ -249,12 +227,11 @@ const command: ContextMessageCommand = {
         i.customId.startsWith(TRANSLATE_REPLY_BUTTON_ID_PREFIX);
 
       // Gunakan awaitMessageComponent pada message yang berisi tombol
-      buttonInteraction =
-        await finalReplyMessage.awaitMessageComponent<ComponentType.Button>({
-          filter: buttonCollectorFilter,
-          componentType: ComponentType.Button,
-          time: 300_000, // Timeout 5 menit untuk klik tombol reply
-        });
+      buttonInteraction = await finalReplyMessage.awaitMessageComponent<ComponentType.Button>({
+        filter: buttonCollectorFilter,
+        componentType: ComponentType.Button,
+        time: 300_000, // Timeout 5 menit untuk klik tombol reply
+      });
     } catch (error) {
       loggerBot("Reply button interaction timed out or failed.", false);
       // Hapus tombol jika waktu habis
@@ -271,10 +248,7 @@ const command: ContextMessageCommand = {
     const parsedButtonId = parseReplyButtonId(buttonInteraction.customId);
 
     if (!parsedButtonId) {
-      loggerBot(
-        `Invalid or unparseable button customId: ${buttonInteraction.customId}`,
-        true,
-      );
+      loggerBot(`Invalid or unparseable button customId: ${buttonInteraction.customId}`, true);
       await buttonInteraction
         .reply({
           content: "Error processing reply button (invalid ID format).",
@@ -284,16 +258,13 @@ const command: ContextMessageCommand = {
       return;
     }
 
-    const {
-      originalLanguage: btnOriginalLanguage,
-      targetLanguage: btnTargetLanguage,
-    } = parsedButtonId;
+    const { originalLanguage: btnOriginalLanguage, targetLanguage: btnTargetLanguage } =
+      parsedButtonId;
 
     if (btnOriginalLanguage === "unknown") {
       await buttonInteraction
         .reply({
-          content:
-            "Cannot create reply modal as original language was unknown.",
+          content: "Cannot create reply modal as original language was unknown.",
           flags: MessageFlags.Ephemeral,
         })
         .catch(() => {});
@@ -335,9 +306,7 @@ const command: ContextMessageCommand = {
       return;
     }
 
-    await modalSubmitInteraction
-      .deferReply({ flags: MessageFlags.Ephemeral })
-      .catch(() => {});
+    await modalSubmitInteraction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
 
     const replyText = modalSubmitInteraction.fields.getTextInputValue(
       TRANSLATE_MODAL_TEXT_INPUT_ID,
@@ -347,18 +316,14 @@ const command: ContextMessageCommand = {
     if (!parsedModalId) {
       await modalSubmitInteraction
         .editReply({
-          content:
-            "Error processing reply modal submission (invalid ID format).",
+          content: "Error processing reply modal submission (invalid ID format).",
         })
         .catch(() => {});
       return;
     }
 
     const { originalLanguage: modalOriginalLanguage } = parsedModalId;
-    const translatedReply = await translateText(
-      replyText,
-      modalOriginalLanguage,
-    );
+    const translatedReply = await translateText(replyText, modalOriginalLanguage);
 
     if (translatedReply && translatedReply.trim().length > 0) {
       await modalSubmitInteraction.editReply({
@@ -366,8 +331,7 @@ const command: ContextMessageCommand = {
       });
     } else {
       await modalSubmitInteraction.editReply({
-        content:
-          "Sorry, I couldn't translate your reply back to the original language.",
+        content: "Sorry, I couldn't translate your reply back to the original language.",
       });
     }
   },

@@ -1,4 +1,5 @@
 import type { APIEmbedField } from "discord.js";
+
 import { config } from "../../config";
 import type { SelectMenuComponent } from "../../utils/types";
 import { replyEmbed } from "../../utils/Utils";

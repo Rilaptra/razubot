@@ -1,4 +1,5 @@
 import { AttachmentBuilder, ContextMenuCommandBuilder } from "discord.js";
+
 import type { ContextMessageCommand } from "../../../../utils/types";
 import { buildEmbed, loggerBot, replyEmbed } from "../../../../utils/Utils";
 
@@ -92,9 +93,7 @@ const command: ContextMessageCommand = {
           if (bytes.byteLength > MAX_IMAGE_BYTES) return null;
           const pathname = new URL(url).pathname;
           const rawName = pathname.split("/").pop() || `image_${idx + 1}.png`;
-          const fileName = rawName
-            .replace(/[^a-zA-Z0-9._-]/g, "_")
-            .slice(0, 60);
+          const fileName = rawName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 60);
           return { fileName, data: Buffer.from(bytes) };
         } catch (error) {
           loggerBot(`Error downloading image ${url}: ${error}`, true);

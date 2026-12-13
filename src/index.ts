@@ -1,11 +1,7 @@
-import {
-  Client,
-  Collection,
-  GatewayIntentBits,
-  Options,
-  Partials,
-} from "discord.js";
 import { resolve } from "node:path";
+
+import { Client, Collection, GatewayIntentBits, Options, Partials } from "discord.js";
+
 import { closeDatabase } from "./database/db";
 import { loadCommands } from "./functions/loadCommands";
 import { loadComponents } from "./functions/loadComponents";
@@ -30,10 +26,7 @@ import { ansi, loggerBot } from "./utils/Utils";
 const token = Bun.env.DISCORD_TOKEN;
 const clientId = Bun.env.CLIENT_ID;
 if (!token || !clientId) {
-  loggerBot(
-    "Missing required DISCORD_TOKEN or CLIENT_ID in environment.",
-    true,
-  );
+  loggerBot("Missing required DISCORD_TOKEN or CLIENT_ID in environment.", true);
   process.exit(1);
 }
 
@@ -86,24 +79,10 @@ const baseDir = import.meta.dir;
 
 await Promise.all([
   loadEvents(client),
-  loadCommands<SlashCommand>(
-    resolve(baseDir, "commands/slash"),
-    client.slashCommands,
-    "member",
-  ),
-  loadContextCommands(
-    resolve(baseDir, "commands/context"),
-    client.contextCommands,
-  ),
-  loadCommands<MessageCommand>(
-    resolve(baseDir, "commands/message"),
-    client.commands,
-    "member",
-  ),
-  loadCommands<TriggerCommand>(
-    resolve(baseDir, "commands/trigger"),
-    client.triggers,
-  ),
+  loadCommands<SlashCommand>(resolve(baseDir, "commands/slash"), client.slashCommands, "member"),
+  loadContextCommands(resolve(baseDir, "commands/context"), client.contextCommands),
+  loadCommands<MessageCommand>(resolve(baseDir, "commands/message"), client.commands, "member"),
+  loadCommands<TriggerCommand>(resolve(baseDir, "commands/trigger"), client.triggers),
   loadCommands<DMCommand>(resolve(baseDir, "commands/dm"), client.dmCommands),
   loadComponents<ButtonComponent>(
     resolve(baseDir, "components"),
@@ -125,9 +104,7 @@ await setupRest(client, token, clientId, Bun.env.GUILD_ID);
 (process as NodeJS.EventEmitter).on("memoryPressure", (level: unknown) => {
   clearGeminiCache();
   const cutoff = Date.now() - 60_000;
-  client.sweepers.sweepMessages(
-    (msg) => (msg.editedTimestamp ?? msg.createdTimestamp) < cutoff,
-  );
+  client.sweepers.sweepMessages((msg) => (msg.editedTimestamp ?? msg.createdTimestamp) < cutoff);
   client.sweepers.sweepUsers((user) => user.id !== client.user?.id);
   client.apiServer?.closeIdleConnections?.();
   Bun.gc(false);

@@ -1,4 +1,5 @@
 import { PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
+
 import { ReminderRepo } from "../../../database/db";
 import type { SlashCommand } from "../../../utils/types";
 import { loggerBot, replyEmbed } from "../../../utils/Utils";
@@ -9,9 +10,7 @@ const command: SlashCommand = {
     .setDescription("Reset all reminders")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   execute: async (interaction, client) => {
-    if (
-      !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-    ) {
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
       return replyEmbed(interaction, {
         title: "Error",
         description: "You do not have permission to use this command!",

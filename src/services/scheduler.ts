@@ -1,4 +1,5 @@
 import { Colors } from "discord.js";
+
 import { config } from "../config";
 import { ReminderRepo, TimerRepo } from "../database/db";
 import type { CustomClient } from "../utils/types";
@@ -40,9 +41,7 @@ export class DaemonScheduler {
 
     const nextReminder = ReminderRepo.getNextDueAt();
     const nextTimer = TimerRepo.getNextDueAt();
-    const candidates = [nextReminder, nextTimer].filter(
-      (v): v is number => v !== null,
-    );
+    const candidates = [nextReminder, nextTimer].filter((v): v is number => v !== null);
 
     if (candidates.length === 0) return;
 
@@ -97,10 +96,7 @@ export class DaemonScheduler {
         });
         loggerBot(`Sent reminder #${reminder.id} to ${user.username}`);
       } catch (error) {
-        loggerBot(
-          `Failed sending reminder #${reminder.id} to ${reminder.user_id}: ${error}`,
-          true,
-        );
+        loggerBot(`Failed sending reminder #${reminder.id} to ${reminder.user_id}: ${error}`, true);
       }
     }
   }
@@ -122,21 +118,13 @@ export class DaemonScheduler {
       if (isFinished) {
         TimerRepo.deleteByUser(timer.user);
       } else {
-        TimerRepo.advanceCycle(
-          timer.user,
-          nextCycle,
-          timer.seconds[nextCycle] ?? now + 60_000,
-        );
+        TimerRepo.advanceCycle(timer.user, nextCycle, timer.seconds[nextCycle] ?? now + 60_000);
       }
 
       try {
         const user = await this.client.users.fetch(timer.user);
         const isRestNext = cycleIndex % 2 === 0;
-        const title = isFinished
-          ? "Timer Complete!"
-          : isRestNext
-            ? "Rest"
-            : "Work";
+        const title = isFinished ? "Timer Complete!" : isRestNext ? "Rest" : "Work";
         const description = isFinished
           ? `Your **${timer.name}** session has finished. Great job!`
           : isRestNext
@@ -160,10 +148,7 @@ export class DaemonScheduler {
           `Timer cycle ${cycleIndex + 1}/${timer.cycle.length} (${timer.name}) -> ${user.username}`,
         );
       } catch (error) {
-        loggerBot(
-          `Failed sending timer notification to ${timer.user}: ${error}`,
-          true,
-        );
+        loggerBot(`Failed sending timer notification to ${timer.user}: ${error}`, true);
       }
     }
   }

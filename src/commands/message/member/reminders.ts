@@ -1,12 +1,9 @@
 import { Colors } from "discord.js";
+
 import { config } from "../../../config";
 import { ReminderRepo } from "../../../database/db";
 import type { MessageCommand } from "../../../utils/types";
-import {
-  animatedEmojiToUrl,
-  loggerBot,
-  replyEmbed,
-} from "../../../utils/Utils";
+import { animatedEmojiToUrl, loggerBot, replyEmbed } from "../../../utils/Utils";
 
 const command: MessageCommand = {
   name: "reminders",

@@ -1,11 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
+
 import type { MessageCommand } from "../../../utils/types";
-import {
-  loggerBot,
-  replyEmbed,
-  resolveGuildMember,
-  sendAdminLog,
-} from "../../../utils/Utils";
+import { loggerBot, replyEmbed, resolveGuildMember, sendAdminLog } from "../../../utils/Utils";
 
 const command: MessageCommand = {
   name: "unmute",

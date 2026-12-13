@@ -43,13 +43,9 @@ export function createLanguageSelectMenu(
         // Opsi: Sembunyikan bahasa asli dari target (uncomment if needed)
         // .filter(lang => lang.value.toLowerCase() !== originalLanguage.toLowerCase())
         .map((lang) =>
-          new StringSelectMenuOptionBuilder()
-            .setLabel(lang.label)
-            .setValue(lang.value),
+          new StringSelectMenuOptionBuilder().setLabel(lang.label).setValue(lang.value),
         ),
     );
 
-  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-    languageSelectMenu,
-  );
+  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(languageSelectMenu);
 }

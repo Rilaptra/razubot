@@ -1,9 +1,6 @@
 import { Events, type Interaction } from "discord.js";
-import type {
-  ContextMessageCommand,
-  ContextUserCommand,
-  CustomClient,
-} from "../utils/types";
+
+import type { ContextMessageCommand, ContextUserCommand, CustomClient } from "../utils/types";
 import { ansi, loggerBot, replyEmbed } from "../utils/Utils";
 
 async function handleInteractionError(
@@ -33,11 +30,7 @@ export default (client: CustomClient): void => {
       try {
         await command.execute(interaction, client);
       } catch (error) {
-        await handleInteractionError(
-          interaction,
-          error,
-          interaction.commandName,
-        );
+        await handleInteractionError(interaction, error, interaction.commandName);
       }
       return;
     }
@@ -54,10 +47,7 @@ export default (client: CustomClient): void => {
           `${ansi.white}Autocomplete ${ansi.yellow}${command.data.name}${ansi.white} (${ms}ms)${ansi.reset}`,
         );
       } catch (error) {
-        loggerBot(
-          `Autocomplete error (${interaction.commandName}): ${error}`,
-          true,
-        );
+        loggerBot(`Autocomplete error (${interaction.commandName}): ${error}`, true);
       }
       return;
     }
@@ -66,17 +56,13 @@ export default (client: CustomClient): void => {
       try {
         if (interaction.isUserContextMenuCommand()) {
           const command = client.contextCommands.find(
-            (cmd) =>
-              cmd.category === "user" &&
-              cmd.data.name === interaction.commandName,
+            (cmd) => cmd.category === "user" && cmd.data.name === interaction.commandName,
           ) as ContextUserCommand | undefined;
           if (!command) return;
           await command.execute(interaction, client);
         } else if (interaction.isMessageContextMenuCommand()) {
           const command = client.contextCommands.find(
-            (cmd) =>
-              cmd.category === "message" &&
-              cmd.data.name === interaction.commandName,
+            (cmd) => cmd.category === "message" && cmd.data.name === interaction.commandName,
           ) as ContextMessageCommand | undefined;
           if (!command) return;
           await command.execute(interaction, client);
@@ -100,12 +86,7 @@ export default (client: CustomClient): void => {
       try {
         await button.execute(interaction, client);
       } catch (error) {
-        await handleInteractionError(
-          interaction,
-          error,
-          interaction.customId,
-          "button",
-        );
+        await handleInteractionError(interaction, error, interaction.customId, "button");
       }
       return;
     }
@@ -118,12 +99,7 @@ export default (client: CustomClient): void => {
       try {
         await selectMenu.execute(interaction, client);
       } catch (error) {
-        await handleInteractionError(
-          interaction,
-          error,
-          interaction.customId,
-          "select menu",
-        );
+        await handleInteractionError(interaction, error, interaction.customId, "select menu");
       }
     }
   });

@@ -1,11 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
+
 import type { MessageCommand } from "../../../utils/types";
-import {
-  loggerBot,
-  replyEmbed,
-  resolveGuildMember,
-  sendAdminLog,
-} from "../../../utils/Utils";
+import { loggerBot, replyEmbed, resolveGuildMember, sendAdminLog } from "../../../utils/Utils";
 
 const command: MessageCommand = {
   name: "setnick",
@@ -24,11 +20,7 @@ const command: MessageCommand = {
       });
     }
 
-    if (
-      !message.guild.members.me?.permissions.has(
-        PermissionFlagsBits.ManageNicknames,
-      )
-    ) {
+    if (!message.guild.members.me?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
       return replyEmbed(message, {
         title: "Error",
         description: "I do not have permission to change nicknames.",

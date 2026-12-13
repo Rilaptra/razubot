@@ -1,4 +1,5 @@
 import { MessageFlags, SlashCommandBuilder } from "discord.js";
+
 import type { SlashCommand } from "../../../utils/types";
 
 const command: SlashCommand = {

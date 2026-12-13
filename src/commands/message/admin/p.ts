@@ -4,8 +4,7 @@ import { replyEmbed, resolveGuildMember } from "../../../utils/Utils";
 
 const command: MessageCommand = {
   name: "p",
-  description:
-    "Add role buyer to the tagged user and ask them to give +rep to the owner",
+  description: "Add role buyer to the tagged user and ask them to give +rep to the owner",
   usage: "p <user>",
   execute: async (message, args) => {
     const user = await resolveGuildMember(message, args[0]);

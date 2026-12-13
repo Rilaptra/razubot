@@ -1,9 +1,4 @@
-import {
-  LabelBuilder,
-  ModalBuilder,
-  TextInputBuilder,
-  TextInputStyle,
-} from "discord.js";
+import { LabelBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
 
 export const TRANSLATE_MODAL_ID_PREFIX = "tr_modal:";
 export const TRANSLATE_MODAL_TEXT_INPUT_ID = "reply_text_input";
@@ -57,9 +52,7 @@ export function parseReplyModalId(
 
   if (parts.length !== 3) {
     // Expecting buttonInteractionId, originalLang, targetLang
-    console.error(
-      `[parseReplyModalId] Invalid parts count: ${parts.length} for ID ${customId}`,
-    );
+    console.error(`[parseReplyModalId] Invalid parts count: ${parts.length} for ID ${customId}`);
     return null;
   }
 

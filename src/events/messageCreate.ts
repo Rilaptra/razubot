@@ -1,4 +1,5 @@
 import { ChannelType, Events, type Message } from "discord.js";
+
 import { config } from "../config";
 import type { CustomClient } from "../utils/types";
 import { ansi, loggerBot, parseArgs, replyEmbed } from "../utils/Utils";
@@ -12,17 +13,10 @@ export default (client: CustomClient): void => {
       for (const trigger of client.triggers.values()) {
         if (lowered.startsWith(trigger.name)) {
           try {
-            await trigger.execute(
-              message,
-              message.content.split(/\s+/),
-              client,
-            );
+            await trigger.execute(message, message.content.split(/\s+/), client);
             loggerBot(`Executed trigger: ${trigger.name}`);
           } catch (error) {
-            loggerBot(
-              `Error executing trigger ${trigger.name}: ${error}`,
-              true,
-            );
+            loggerBot(`Error executing trigger ${trigger.name}: ${error}`, true);
           }
           return;
         }
@@ -35,11 +29,7 @@ export default (client: CustomClient): void => {
     if (!commandName) return;
 
     try {
-      if (
-        !message.member ||
-        !message.guild ||
-        message.channel.type === ChannelType.DM
-      ) {
+      if (!message.member || !message.guild || message.channel.type === ChannelType.DM) {
         const dmCommand = client.dmCommands.get(commandName);
         if (!dmCommand) return;
         await dmCommand.execute(message as Message<false>, args, client);
@@ -58,8 +48,7 @@ export default (client: CustomClient): void => {
       if (permsToCheck && !message.member.permissions.has(permsToCheck)) {
         await replyEmbed(message, {
           title: "Missing Permissions",
-          description:
-            "You don't have the required permissions to use this command!",
+          description: "You don't have the required permissions to use this command!",
           type: "error",
         });
         return;
@@ -68,10 +57,7 @@ export default (client: CustomClient): void => {
       await command.execute(message as Message<true>, args, client);
       loggerBot(`${ansi.white}Executed command: ${commandName}${ansi.reset}`);
     } catch (error) {
-      loggerBot(
-        `Error executing message command "${commandName}": ${error}`,
-        true,
-      );
+      loggerBot(`Error executing message command "${commandName}": ${error}`, true);
       await replyEmbed(message, {
         title: "Error",
         description: "There was an error executing this command!",

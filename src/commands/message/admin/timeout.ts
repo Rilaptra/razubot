@@ -1,4 +1,5 @@
 import { PermissionFlagsBits } from "discord.js";
+
 import type { MessageCommand } from "../../../utils/types";
 import {
   loggerBot,
@@ -37,11 +38,7 @@ const command: MessageCommand = {
       });
     }
 
-    if (
-      !message.guild.members.me?.permissions.has(
-        PermissionFlagsBits.ModerateMembers,
-      )
-    ) {
+    if (!message.guild.members.me?.permissions.has(PermissionFlagsBits.ModerateMembers)) {
       return replyEmbed(message, {
         title: "Error",
         description: "I do not have permission to timeout members.",

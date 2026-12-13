@@ -2,11 +2,7 @@ import { ImagenRepo } from "../../database/db";
 import { CORS_HEADERS, jsonResponse } from "../../functions/startApiServer";
 import { loggerBot } from "../../utils/Utils";
 
-export function handleDatabaseGet(
-  method: string,
-  id: string,
-  req: Request,
-): Response {
+export function handleDatabaseGet(method: string, id: string, req: Request): Response {
   const url = new URL(req.url);
 
   if (method !== "imagen") {
@@ -20,10 +16,7 @@ export function handleDatabaseGet(
   try {
     const image = ImagenRepo.findById(id);
     if (!image) {
-      return jsonResponse(
-        { message: "Image not found", code: "NOT_FOUND" },
-        404,
-      );
+      return jsonResponse({ message: "Image not found", code: "NOT_FOUND" }, 404);
     }
 
     if (url.searchParams.has("fullData")) {
@@ -40,9 +33,6 @@ export function handleDatabaseGet(
     });
   } catch (error) {
     loggerBot(`Database API error: ${error}`, true);
-    return jsonResponse(
-      { message: "Internal server error", code: "INTERNAL_SERVER_ERROR" },
-      500,
-    );
+    return jsonResponse({ message: "Internal server error", code: "INTERNAL_SERVER_ERROR" }, 500);
   }
 }

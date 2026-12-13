@@ -1,0 +1,60 @@
+name: Build & Publish Standalone Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-binary:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: razubot-linux-x64
+          - os: windows-latest
+            artifact: razubot-windows-x64.exe
+          - os: macos-latest
+            artifact: razubot-darwin-arm64
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install & compile standalone binary
+        shell: bash
+        run: |
+          bun install --frozen-lockfile
+          mkdir -p dist-bin
+          bun build --compile --bytecode ./src/cli.ts --outfile "dist-bin/${{ matrix.artifact }}"
+          bun -e "const p='dist-bin/${{ matrix.artifact }}'; const h=Bun.SHA256.hash(await Bun.file(p).bytes(),'hex'); await Bun.write(p+'.sha256', h+'  ${{ matrix.artifact }}\n');"
+
+      - name: Upload binary + SHA-256 to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          for i in $(seq 1 24); do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              break
+            fi
+            echo "Waiting for release $TAG to be created ($i/24)..."
+            sleep 5
+          done
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes || true
+          fi
+          gh release upload "$TAG" \
+            "dist-bin/${{ matrix.artifact }}" \
+            "dist-bin/${{ matrix.artifact }}.sha256" \
+            --clobber

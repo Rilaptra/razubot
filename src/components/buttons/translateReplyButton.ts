@@ -19,11 +19,7 @@ export function createReplyButton(
 
   const replyButton = new ButtonBuilder()
     .setCustomId(customId)
-    .setLabel(
-      `Reply in ${
-        originalLanguage === "unknown" ? "Original" : originalLanguage
-      }`,
-    )
+    .setLabel(`Reply in ${originalLanguage === "unknown" ? "Original" : originalLanguage}`)
     .setStyle(ButtonStyle.Secondary)
     .setDisabled(originalLanguage === "unknown"); // Disable if original language wasn't detected
 
@@ -49,9 +45,7 @@ export function parseReplyButtonId(
 
   if (parts.length !== 3) {
     // Expecting exactly interactionId, originalLang, targetLang after the prefix
-    console.error(
-      `[parseReplyButtonId] Invalid parts count: ${parts.length} for ID ${customId}`,
-    );
+    console.error(`[parseReplyButtonId] Invalid parts count: ${parts.length} for ID ${customId}`);
     return null;
   }
 

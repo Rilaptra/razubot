@@ -1,0 +1,23 @@
+{
+  "projectName": "razubot",
+  "branch": "master",
+  "changelogPath": "CHANGELOG.md",
+  "releaseNotesPath": ".rship/release-notes.md",
+  "targets": [
+    {
+      "id": "main",
+      "name": "razubot",
+      "kind": "package.json",
+      "manifestPath": "package.json",
+      "paths": ["src/", "package.json", "bin/"],
+      "tagTemplate": "v{{version}}",
+      "makeLatest": true,
+      "createTag": true
+    }
+  ],
+  "publish": {
+    "npm": false,
+    "githubPackages": false,
+    "githubRelease": false
+  }
+}

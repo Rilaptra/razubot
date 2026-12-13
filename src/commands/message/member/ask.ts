@@ -1,24 +1,17 @@
 import type { Part } from "@google/genai";
 import {
+  type APIEmbed,
   AttachmentBuilder,
   Colors,
   EmbedBuilder,
-  Message,
-  type APIEmbed,
   type InteractionResponse,
+  Message,
 } from "discord.js";
+
 import { config } from "../../../config";
-import {
-  fetchMediaParts,
-  GeminiAI,
-  streamMultimodal,
-} from "../../../services/gemini";
+import { fetchMediaParts, GeminiAI, streamMultimodal } from "../../../services/gemini";
 import type { MessageCommand } from "../../../utils/types";
-import {
-  animatedEmojiToUrl,
-  loggerBot,
-  replyEmbed,
-} from "../../../utils/Utils";
+import { animatedEmojiToUrl, loggerBot, replyEmbed } from "../../../utils/Utils";
 
 /**
  * Formats a Gemini model name string for display (e.g., "gemini-pro" -> "Gemini Pro").
@@ -38,15 +31,8 @@ function formatModelName(modelName: string): string {
  * @param title The title of the error.
  * @param error The error object or message.
  */
-async function sendErrorEmbed(
-  message: Message<true>,
-  title: string,
-  error: any,
-) {
-  loggerBot(
-    `Error in 'ask' command: ${title} - ${error?.message || error}`,
-    true,
-  );
+async function sendErrorEmbed(message: Message<true>, title: string, error: any) {
+  loggerBot(`Error in 'ask' command: ${title} - ${error?.message || error}`, true);
   await replyEmbed(message, {
     title: title,
     description: `An error occurred while processing your request.\n\`\`\`${
@@ -72,8 +58,7 @@ async function streamGeminiResponse(
   const modelName = GeminiAI.model.image;
   const formattedModelName = formatModelName(modelName);
 
-  let replyMessage: Message<true> | InteractionResponse | APIEmbed | void =
-    undefined;
+  let replyMessage: Message<true> | InteractionResponse | APIEmbed | void = undefined;
   let firstChunk = true;
   let responseText = "";
   const startTime = Date.now();
@@ -117,10 +102,7 @@ async function streamGeminiResponse(
             .setDescription(responseText.trim() || null) // Show accumulated text or nothing
             .setImage(`attachment://${imageName}`)
             .setFooter({
-              text: `${formattedModelName} | ${(
-                (Date.now() - startTime) /
-                1000
-              ).toFixed(1)} secs`,
+              text: `${formattedModelName} | ${((Date.now() - startTime) / 1000).toFixed(1)} secs`,
               iconURL: GeminiAI.icon_url,
             })
             .setTimestamp(Date.now());
@@ -150,10 +132,7 @@ async function streamGeminiResponse(
         .setColor(Colors.Blue) // Default color for text-only response
         .setDescription(responseText.trim())
         .setFooter({
-          text: `${formattedModelName} | ${(
-            (Date.now() - startTime) /
-            1000
-          ).toFixed(1)} secs`,
+          text: `${formattedModelName} | ${((Date.now() - startTime) / 1000).toFixed(1)} secs`,
           iconURL: GeminiAI.icon_url,
         })
         .setTimestamp(Date.now());
@@ -177,9 +156,7 @@ async function streamGeminiResponse(
           new EmbedBuilder()
             .setColor(Colors.Orange)
             .setTitle("No Response")
-            .setDescription(
-              "The AI did not generate a response for this prompt.",
-            )
+            .setDescription("The AI did not generate a response for this prompt.")
             .setFooter({
               text: formattedModelName,
               iconURL: GeminiAI.icon_url,
@@ -203,11 +180,7 @@ async function streamGeminiResponse(
             new EmbedBuilder()
               .setColor(Colors.Red)
               .setTitle("Gemini API Error")
-              .setDescription(
-                `An error occurred.\n\`\`\`${
-                  error.message || "Unknown error"
-                }\`\`\``,
-              )
+              .setDescription(`An error occurred.\n\`\`\`${error.message || "Unknown error"}\`\`\``)
               .setThumbnail(animatedEmojiToUrl(config.media.emojis.nope))
               .setFooter({ text: `Gemini Error`, iconURL: GeminiAI.icon_url })
               .setTimestamp(Date.now()),
@@ -215,10 +188,7 @@ async function streamGeminiResponse(
           files: [],
         });
       } catch (editError) {
-        loggerBot(
-          `Failed to edit initial message with error: ${editError}`,
-          true,
-        );
+        loggerBot(`Failed to edit initial message with error: ${editError}`, true);
       }
     }
   }

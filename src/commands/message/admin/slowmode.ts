@@ -1,4 +1,5 @@
 import { ChannelType, PermissionFlagsBits } from "discord.js";
+
 import type { MessageCommand } from "../../../utils/types";
 import { loggerBot, replyEmbed, sendAdminLog } from "../../../utils/Utils";
 
@@ -14,8 +15,7 @@ const command: MessageCommand = {
     if (Number.isNaN(duration) || duration < 0 || duration > 21_600) {
       return replyEmbed(message, {
         title: "Error",
-        description:
-          "Please enter a valid duration between 0 and 21600 seconds.",
+        description: "Please enter a valid duration between 0 and 21600 seconds.",
         type: "error",
       });
     }

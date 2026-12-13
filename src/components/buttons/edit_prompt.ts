@@ -6,6 +6,7 @@ import {
   Colors,
   MessageFlags,
 } from "discord.js";
+
 import { config } from "../../config";
 import { editImage, GeminiAI } from "../../services/gemini";
 import type { ButtonComponent } from "../../utils/types";
@@ -20,15 +21,12 @@ const button: ButtonComponent = {
     try {
       const modalSubmit = await interaction.awaitModalSubmit({
         time: 300_000,
-        filter: (m) =>
-          m.customId === "edit_image_modal" &&
-          m.user.id === interaction.user.id,
+        filter: (m) => m.customId === "edit_image_modal" && m.user.id === interaction.user.id,
       });
 
       await modalSubmit.deferReply();
       const selectedImage =
-        interaction.message.embeds?.[0]?.image?.url ||
-        interaction.message.attachments.first()?.url;
+        interaction.message.embeds?.[0]?.image?.url || interaction.message.attachments.first()?.url;
       if (!selectedImage) {
         await modalSubmit.editReply({
           content: "No image found in this message.",
@@ -46,13 +44,10 @@ const button: ButtonComponent = {
         return;
       }
 
-      const safeName =
-        (prompt.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40) || "edited") +
-        ".png";
-      const imageAttachment = new AttachmentBuilder(
-        Buffer.from(generated.data, "base64"),
-        { name: safeName },
-      );
+      const safeName = (prompt.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40) || "edited") + ".png";
+      const imageAttachment = new AttachmentBuilder(Buffer.from(generated.data, "base64"), {
+        name: safeName,
+      });
 
       await modalSubmit.editReply({
         content: `> Image generated with prompt: "${prompt}"`,

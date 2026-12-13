@@ -1,14 +1,15 @@
 import {
-  Message,
-  EmbedBuilder,
+  ActionRowBuilder,
   APIEmbedField,
   ButtonBuilder,
   ButtonStyle,
-  ActionRowBuilder,
   Colors,
+  EmbedBuilder,
+  Message,
 } from "discord.js";
-import { MessageCommand } from "../../../utils/types";
+
 import { config } from "../../../config";
+import { MessageCommand } from "../../../utils/types";
 import { loggerBot, replyEmbed } from "../../../utils/Utils";
 
 const command: MessageCommand = {
@@ -19,10 +20,7 @@ const command: MessageCommand = {
   execute: async (message: Message, args, client) => {
     if (!message.channel.isTextBased()) return;
     if (!message.channel.isSendable())
-      return loggerBot(
-        `Cannot send message in channel ${message.channel.id}`,
-        true,
-      );
+      return loggerBot(`Cannot send message in channel ${message.channel.id}`, true);
     const commandsArray = Array.from(client.commands.values());
     const categories = [
       ...new Set(commandsArray.map((cmd) => cmd.category || "uncategorized")),
@@ -35,9 +33,7 @@ const command: MessageCommand = {
     ) => {
       const fields: APIEmbedField[] = [];
       fields.push({
-        name: `${
-          config.media.emojis.crown
-        } • ⟩ **${category.toUpperCase()} Commands**`,
+        name: `${config.media.emojis.crown} • ⟩ **${category.toUpperCase()} Commands**`,
         value: `**Prefix: "\`${config.prefix}<command>\`"** (_Page [${page}/${totalPages}]_)`,
       });
       fields.push(
@@ -50,9 +46,7 @@ const command: MessageCommand = {
 
       return new EmbedBuilder()
         .setTitle(
-          `${
-            config.media.emojis.faq
-          } **Command List - ${category.toUpperCase()}** ${
+          `${config.media.emojis.faq} **Command List - ${category.toUpperCase()}** ${
             config.media.emojis.faq
           }`,
         )
@@ -95,11 +89,7 @@ const command: MessageCommand = {
         });
       }
 
-      if (
-        query !== "uncategorized" &&
-        query !== "admin" &&
-        query !== "member"
-      ) {
+      if (query !== "uncategorized" && query !== "admin" && query !== "member") {
         return replyEmbed(message, {
           title: `Command Not Found ${config.media.emojis.nope}`,
           description: `The command \`${query}\` does not exist ${config.media.emojis.alert}. Try \`${config.prefix}help\` to see all available commands.`,
@@ -128,9 +118,7 @@ const command: MessageCommand = {
             i * commandsPerPage,
             (i + 1) * commandsPerPage,
           );
-          commandPages.push(
-            generateCategoryEmbed(category, cmdsForPage, i + 1, totalPages),
-          );
+          commandPages.push(generateCategoryEmbed(category, cmdsForPage, i + 1, totalPages));
         }
 
         let currentPageIndex = 0;
@@ -146,10 +134,7 @@ const command: MessageCommand = {
           .setDisabled(currentPageIndex === commandPages.length - 1)
           .setEmoji(config.media.emojis.arrow_kanan);
 
-        const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-          prevButton,
-          nextButton,
-        );
+        const row = new ActionRowBuilder<ButtonBuilder>().addComponents(prevButton, nextButton);
 
         const helpMessage = await message.channel.send({
           embeds: [commandPages[currentPageIndex]],
@@ -159,8 +144,7 @@ const command: MessageCommand = {
         if (commandPages.length > 1) {
           const collector = helpMessage.createMessageComponentCollector({
             filter: (i) =>
-              (i.customId === "prev" || i.customId === "next") &&
-              i.user.id === message.author.id,
+              (i.customId === "prev" || i.customId === "next") && i.user.id === message.author.id,
             time: 60000,
           });
 
@@ -168,14 +152,10 @@ const command: MessageCommand = {
             if (i.customId === "next") {
               currentPageIndex = (currentPageIndex + 1) % commandPages.length;
             } else if (i.customId === "prev") {
-              currentPageIndex =
-                (currentPageIndex - 1 + commandPages.length) %
-                commandPages.length;
+              currentPageIndex = (currentPageIndex - 1 + commandPages.length) % commandPages.length;
             }
             prevButton.setDisabled(currentPageIndex === 0);
-            nextButton.setDisabled(
-              currentPageIndex === commandPages.length - 1,
-            );
+            nextButton.setDisabled(currentPageIndex === commandPages.length - 1);
             row.setComponents(prevButton, nextButton);
 
             await i.update({
@@ -190,10 +170,7 @@ const command: MessageCommand = {
               nextButton.setDisabled(true);
               row.setComponents(prevButton, nextButton);
               helpMessage.edit({ components: [row] }).catch((error) => {
-                loggerBot(
-                  `Error editing help message on collector end: ${error}`,
-                  true,
-                );
+                loggerBot(`Error editing help message on collector end: ${error}`, true);
               });
             }
           });
@@ -208,31 +185,25 @@ const command: MessageCommand = {
       });
     }
 
-    const categoryPages: { [category: string]: EmbedBuilder[] } =
-      categories.reduce(
-        (pages, category) => {
-          const cmds = commandsArray
-            .filter((cmd) => cmd.category === category)
-            .sort((a, b) => a.name.localeCompare(b.name));
-          if (cmds.length > 0) {
-            const commandEmbedPages: EmbedBuilder[] = [];
-            const commandsPerPage = 5;
-            const totalPages = Math.ceil(cmds.length / commandsPerPage);
-            for (let i = 0; i < totalPages; i++) {
-              const cmdsForPage = cmds.slice(
-                i * commandsPerPage,
-                (i + 1) * commandsPerPage,
-              );
-              commandEmbedPages.push(
-                generateCategoryEmbed(category, cmdsForPage, i + 1, totalPages),
-              );
-            }
-            pages[category] = commandEmbedPages;
+    const categoryPages: { [category: string]: EmbedBuilder[] } = categories.reduce(
+      (pages, category) => {
+        const cmds = commandsArray
+          .filter((cmd) => cmd.category === category)
+          .sort((a, b) => a.name.localeCompare(b.name));
+        if (cmds.length > 0) {
+          const commandEmbedPages: EmbedBuilder[] = [];
+          const commandsPerPage = 5;
+          const totalPages = Math.ceil(cmds.length / commandsPerPage);
+          for (let i = 0; i < totalPages; i++) {
+            const cmdsForPage = cmds.slice(i * commandsPerPage, (i + 1) * commandsPerPage);
+            commandEmbedPages.push(generateCategoryEmbed(category, cmdsForPage, i + 1, totalPages));
           }
-          return pages;
-        },
-        {} as { [category: string]: EmbedBuilder[] },
-      );
+          pages[category] = commandEmbedPages;
+        }
+        return pages;
+      },
+      {} as { [category: string]: EmbedBuilder[] },
+    );
 
     if (Object.keys(categoryPages).length === 0) {
       return replyEmbed(message, {
@@ -264,10 +235,7 @@ const command: MessageCommand = {
       )
       .setEmoji(config.media.emojis.arrow_kanan);
 
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      prevButton,
-      nextButton,
-    );
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(prevButton, nextButton);
 
     let helpMessage: Message;
     try {
@@ -283,8 +251,7 @@ const command: MessageCommand = {
     if (categoryKeys.length > 0) {
       const collector = helpMessage.createMessageComponentCollector({
         filter: (i) =>
-          (i.customId === "prev" || i.customId === "next") &&
-          i.user.id === message.author.id,
+          (i.customId === "prev" || i.customId === "next") && i.user.id === message.author.id,
         time: 120000,
       });
 
@@ -311,9 +278,7 @@ const command: MessageCommand = {
 
         currentPage = currentPages[currentPageIndex];
 
-        prevButton.setDisabled(
-          currentPageIndex === 0 && currentCategoryIndex === 0,
-        );
+        prevButton.setDisabled(currentPageIndex === 0 && currentCategoryIndex === 0);
         nextButton.setDisabled(
           currentPageIndex === currentPages.length - 1 &&
             currentCategoryIndex === categoryKeys.length - 1,
@@ -332,10 +297,7 @@ const command: MessageCommand = {
           nextButton.setDisabled(true);
           row.setComponents(prevButton, nextButton);
           helpMessage.edit({ components: [row] }).catch((error) => {
-            loggerBot(
-              `Error editing help message on collector end: ${error}`,
-              true,
-            );
+            loggerBot(`Error editing help message on collector end: ${error}`, true);
           });
         }
       });

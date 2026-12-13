@@ -7,19 +7,11 @@ import {
   type Message,
   type MessageComponentInteraction,
 } from "discord.js";
+
 import { config } from "../../../config";
-import {
-  fetchMediaParts,
-  GeminiAI,
-  generateText,
-} from "../../../services/gemini";
+import { fetchMediaParts, GeminiAI, generateText } from "../../../services/gemini";
 import type { MessageCommand } from "../../../utils/types";
-import {
-  animatedEmojiToUrl,
-  buildEmbed,
-  loggerBot,
-  replyEmbed,
-} from "../../../utils/Utils";
+import { animatedEmojiToUrl, buildEmbed, loggerBot, replyEmbed } from "../../../utils/Utils";
 
 const chunkText = (text: string, maxLen = 4000): string[] => {
   const chunks: string[] = [];
@@ -95,8 +87,7 @@ const sendPaginatedResponse = async (
   if (totalPages > 1) {
     const collector = embedMessage.createMessageComponentCollector({
       filter: (i: MessageComponentInteraction) =>
-        (i.customId === "prev" || i.customId === "next") &&
-        i.user.id === message.author.id,
+        (i.customId === "prev" || i.customId === "next") && i.user.id === message.author.id,
       time: 5 * 60000,
     });
 
@@ -111,9 +102,7 @@ const sendPaginatedResponse = async (
       row.components[1].setDisabled(currentPage === totalPages - 1);
 
       await i.update({
-        embeds: [
-          generateEmbedPage(chunks, currentPage, totalPages, totalTokens),
-        ],
+        embeds: [generateEmbedPage(chunks, currentPage, totalPages, totalTokens)],
         components: [row],
       });
     });
@@ -149,11 +138,9 @@ const command: MessageCommand = {
     const mediaParts = await fetchMediaParts(message);
 
     try {
-      const { text: responseText, totalTokens } = await generateText(
-        prompt,
-        mediaParts,
-        { useDefaultInstruction: true },
-      );
+      const { text: responseText, totalTokens } = await generateText(prompt, mediaParts, {
+        useDefaultInstruction: true,
+      });
 
       if (!responseText) {
         return replyEmbed(processingReply, {
@@ -180,12 +167,7 @@ const command: MessageCommand = {
           ],
         });
       } else {
-        await sendPaginatedResponse(
-          message,
-          responseText,
-          totalTokens,
-          processingReply,
-        );
+        await sendPaginatedResponse(message, responseText, totalTokens, processingReply);
       }
     } catch (error) {
       loggerBot(`Error during AI request: ${error}`, true);

@@ -1,15 +1,16 @@
 import {
   ActionRowBuilder,
+  type APIEmbed,
+  type Attachment,
   ButtonBuilder,
   ButtonStyle,
   Colors,
   ContextMenuCommandBuilder,
-  MessageFlags,
-  type APIEmbed,
-  type Attachment,
   type Embed,
   type MessageContextMenuCommandInteraction,
+  MessageFlags,
 } from "discord.js";
+
 import { config } from "../../../../config";
 import type { ContextMessageCommand } from "../../../../utils/types";
 import { loggerBot } from "../../../../utils/Utils";
@@ -19,10 +20,7 @@ import { loggerBot } from "../../../../utils/Utils";
 /**
  * Extracts image URLs from message attachments and embeds.
  */
-const extractImageUrls = (
-  attachments: Map<string, Attachment>,
-  embeds: Embed[],
-): string[] => {
+const extractImageUrls = (attachments: Map<string, Attachment>, embeds: Embed[]): string[] => {
   const imageUrls: string[] = [];
 
   for (const [, attachment] of attachments) {
@@ -85,11 +83,7 @@ const createNavigationButtons = (
     .setLabel("Edit")
     .setEmoji(config.media.emojis.edit);
 
-  return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    prevButton,
-    nextButton,
-    promptButton,
-  );
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(prevButton, nextButton, promptButton);
 };
 
 const command: ContextMessageCommand = {
@@ -113,9 +107,7 @@ const command: ContextMessageCommand = {
     let currentPage = 0;
 
     const generateEmbedData = (page: number) => ({
-      embeds: [
-        createImageEmbed(images[page], page, images.length, interaction),
-      ],
+      embeds: [createImageEmbed(images[page], page, images.length, interaction)],
       components: [createNavigationButtons(page, images.length)],
     });
 
@@ -128,8 +120,7 @@ const command: ContextMessageCommand = {
 
     const collector = initialMessage.createMessageComponentCollector({
       filter: (i) =>
-        (i.customId === "prev" || i.customId === "next") &&
-        i.user.id === interaction.user.id,
+        (i.customId === "prev" || i.customId === "next") && i.user.id === interaction.user.id,
       time: 60_000,
     });
 

@@ -1,5 +1,6 @@
 import { GoogleGenAI, Modality, type Part } from "@google/genai";
 import type { Message } from "discord.js";
+
 import { loggerBot } from "../utils/Utils";
 
 export const GeminiAI = {
@@ -46,10 +47,7 @@ export function clearGeminiCache(): void {
   cachedInstruction = null;
 }
 
-export async function fetchMediaParts(
-  message: Message<true>,
-  depth = 0,
-): Promise<Part[]> {
+export async function fetchMediaParts(message: Message<true>, depth = 0): Promise<Part[]> {
   if (message.attachments.size === 0) {
     if (depth === 0 && message.reference?.messageId) {
       const ref = await message.channel.messages
@@ -90,10 +88,7 @@ export async function fetchMediaParts(
         },
       });
     } catch (error) {
-      loggerBot(
-        `Error fetching attachment "${attachment.name}": ${error}`,
-        true,
-      );
+      loggerBot(`Error fetching attachment "${attachment.name}": ${error}`, true);
     }
   }
 
@@ -133,10 +128,7 @@ export async function generateText(
   };
 }
 
-export async function streamMultimodal(
-  prompt: string,
-  mediaParts: Part[] = [],
-) {
+export async function streamMultimodal(prompt: string, mediaParts: Part[] = []) {
   const ai = getGenAI();
   return ai.models.generateContentStream({
     model: GeminiAI.model.image,
@@ -166,8 +158,7 @@ export async function editImage(
       return null;
     }
 
-    const mimeType =
-      res.headers.get("content-type")?.split(";")[0] || "image/png";
+    const mimeType = res.headers.get("content-type")?.split(";")[0] || "image/png";
 
     const ai = getGenAI();
     const response = await ai.models.generateContent({
@@ -187,9 +178,7 @@ export async function editImage(
     });
 
     const parts = response.candidates?.[0]?.content?.parts ?? [];
-    const imagePart = parts.find(
-      (part) => !part.thought && Boolean(part.inlineData?.data),
-    );
+    const imagePart = parts.find((part) => !part.thought && Boolean(part.inlineData?.data));
     if (!imagePart?.inlineData?.data) {
       loggerBot("No inline image data found in Gemini response.", true);
       return null;
@@ -222,10 +211,7 @@ export async function detectLanguage(text: string): Promise<string> {
   }
 }
 
-export async function translateText(
-  text: string,
-  targetLanguage: string,
-): Promise<string | null> {
+export async function translateText(text: string, targetLanguage: string): Promise<string | null> {
   if (!text.trim()) return "";
   try {
     const { text: translated } = await generateText(text, [], {

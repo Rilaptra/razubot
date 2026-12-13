@@ -1,28 +1,24 @@
 import {
-  ComponentType,
-  EmbedBuilder,
   type APIEmbed,
   type CacheType,
+  ComponentType,
+  EmbedBuilder,
   type Message,
   type StringSelectMenuInteraction,
 } from "discord.js";
+
 import {
   createLanguageSelectMenu,
   TRANSLATE_SELECT_ID_PREFIX,
 } from "../../../components/selectMenus/translateLanguageSelect";
-import {
-  detectLanguage,
-  GeminiAI,
-  translateText,
-} from "../../../services/gemini";
+import { detectLanguage, GeminiAI, translateText } from "../../../services/gemini";
 import type { MessageCommand } from "../../../utils/types";
 import { loggerBot, replyEmbed } from "../../../utils/Utils";
 
 const command: MessageCommand = {
   name: "translate",
   description: "Translates text using Gemini AI",
-  usage:
-    "translate <text to translate> | OR reply to a message with `translate`",
+  usage: "translate <text to translate> | OR reply to a message with `translate`",
   execute: async (message, args) => {
     // 1. Determine Text to Translate
     let textToTranslate: string | null = null;
@@ -32,14 +28,10 @@ const command: MessageCommand = {
       textToTranslate = args.join(" ");
     } else if (message.reference && message.reference.messageId) {
       try {
-        const referencedMessage = await message.channel.messages.fetch(
-          message.reference.messageId,
-        );
+        const referencedMessage = await message.channel.messages.fetch(message.reference.messageId);
         sourceMessage = referencedMessage; // Use referenced message for content and embeds
         textToTranslate =
-          referencedMessage.content ||
-          referencedMessage.embeds?.[0]?.description ||
-          null;
+          referencedMessage.content || referencedMessage.embeds?.[0]?.description || null;
       } catch (fetchError) {
         loggerBot("Failed to fetch referenced message for translation", true);
         await replyEmbed(message, {
@@ -54,8 +46,7 @@ const command: MessageCommand = {
     if (!textToTranslate || textToTranslate.trim().length === 0) {
       await replyEmbed(message, {
         title: "Missing Text",
-        description:
-          "Please provide text to translate or reply to a message containing text.",
+        description: "Please provide text to translate or reply to a message containing text.",
         type: "error",
       });
       return;
@@ -103,10 +94,7 @@ const command: MessageCommand = {
           components: [selectRow],
         });
       } catch (sendError) {
-        loggerBot(
-          "Failed to send language select menu in channel either",
-          true,
-        );
+        loggerBot("Failed to send language select menu in channel either", true);
         console.error(sendError);
         return; // Cannot proceed
       }
@@ -121,17 +109,13 @@ const command: MessageCommand = {
         i.customId.startsWith(TRANSLATE_SELECT_ID_PREFIX) &&
         i.customId === `${TRANSLATE_SELECT_ID_PREFIX}${message.id}`;
 
-      selectInteraction =
-        await selectMessage.awaitMessageComponent<ComponentType.StringSelect>({
-          filter: collectorFilter,
-          componentType: ComponentType.StringSelect,
-          time: 60_000, // 60 seconds timeout
-        });
+      selectInteraction = await selectMessage.awaitMessageComponent<ComponentType.StringSelect>({
+        filter: collectorFilter,
+        componentType: ComponentType.StringSelect,
+        time: 60_000, // 60 seconds timeout
+      });
     } catch (error) {
-      loggerBot(
-        `Translation language selection timed out for ${message.author.tag}.`,
-        false,
-      );
+      loggerBot(`Translation language selection timed out for ${message.author.tag}.`, false);
       try {
         await selectMessage.edit({
           content: "You didn't select a language in time. Please try again.",
@@ -150,24 +134,17 @@ const command: MessageCommand = {
       await selectInteraction.update({
         // Update the interaction (ephemeral ack) AND edit the original message
         content: `Translating from ${
-          originalLanguage === "unknown"
-            ? "detected language"
-            : originalLanguage
+          originalLanguage === "unknown" ? "detected language" : originalLanguage
         } to **${targetLanguage}**... (This might take a moment)`,
         components: [], // Remove select menu
       });
       // selectMessage is now implicitly updated by the interaction update
     } catch (updateError) {
-      loggerBot(
-        "Failed to update select interaction. Editing message instead.",
-        true,
-      );
+      loggerBot("Failed to update select interaction. Editing message instead.", true);
       try {
         await selectMessage.edit({
           content: `Translating from ${
-            originalLanguage === "unknown"
-              ? "detected language"
-              : originalLanguage
+            originalLanguage === "unknown" ? "detected language" : originalLanguage
           } to **${targetLanguage}**... (This might take a moment)`,
           components: [], // Remove select menu
         });
@@ -184,8 +161,7 @@ const command: MessageCommand = {
     let translationErrorOccurred = false;
     const translationPlaceholder = `[Translation Error: Failed to translate to ${targetLanguage}]`;
 
-    const originalContent =
-      args.length > 0 ? textToTranslate : sourceMessage.content;
+    const originalContent = args.length > 0 ? textToTranslate : sourceMessage.content;
     if (originalContent && originalContent.trim().length > 0) {
       const text = await translateText(originalContent, targetLanguage);
       translated.content = text?.trim() ?? translationPlaceholder;
@@ -210,9 +186,7 @@ const command: MessageCommand = {
         newEmbed.setDescription(embedData.translatedDesc);
       }
       // Ensure footer text doesn't exceed limit
-      const footerBase = newEmbed.data.footer?.text
-        ? newEmbed.data.footer.text + " • "
-        : "";
+      const footerBase = newEmbed.data.footer?.text ? newEmbed.data.footer.text + " • " : "";
       const footerAddon = `Translated to ${targetLanguage}`;
       newEmbed.setFooter({
         text: (footerBase + footerAddon).substring(0, 2048),
@@ -243,9 +217,7 @@ const command: MessageCommand = {
         (!finalContent || finalContent === translationPlaceholder) &&
         (!finalEmbeds.length ||
           finalEmbeds.every(
-            (e) =>
-              !e.data.description ||
-              e.data.description === translationPlaceholder,
+            (e) => !e.data.description || e.data.description === translationPlaceholder,
           ));
 
       if (isEmptyResult && !translationErrorOccurred) {
@@ -262,18 +234,14 @@ const command: MessageCommand = {
           allowedMentions: { repliedUser: false }, // Don't ping on the final result either
         });
       }
-      loggerBot(
-        `Translation to ${targetLanguage} completed for ${message.author.tag}.`,
-      );
+      loggerBot(`Translation to ${targetLanguage} completed for ${message.author.tag}.`);
     } catch (error) {
       loggerBot("Failed to edit message with final translation result", true);
       console.error(error);
       // As a fallback, try sending a new message if editing failed
       try {
         await message.channel.send({
-          content:
-            translated.content ||
-            `(See embeds for translation to ${targetLanguage})`,
+          content: translated.content || `(See embeds for translation to ${targetLanguage})`,
           embeds: finalEmbeds,
           // components: [buttonRow],
           reply: { messageReference: message, failIfNotExists: false }, // Try replying to original command
@@ -284,8 +252,7 @@ const command: MessageCommand = {
         // Final fallback: inform user of error
         await replyEmbed(message, {
           title: "Error",
-          description:
-            "An error occurred while displaying the translation result.",
+          description: "An error occurred while displaying the translation result.",
           type: "error",
         });
       }

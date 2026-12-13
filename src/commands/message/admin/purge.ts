@@ -1,4 +1,5 @@
 import { ChannelType, PermissionFlagsBits } from "discord.js";
+
 import type { MessageCommand } from "../../../utils/types";
 import { loggerBot, replyEmbed, sendAdminLog } from "../../../utils/Utils";
 
@@ -44,9 +45,7 @@ const command: MessageCommand = {
       }
 
       const deleted = await channel.bulkDelete(messages, true);
-      const notice = await channel.send(
-        `Successfully deleted ${deleted.size} messages.`,
-      );
+      const notice = await channel.send(`Successfully deleted ${deleted.size} messages.`);
       setTimeout(() => void notice.delete().catch(() => {}), 2_500);
 
       await sendAdminLog(

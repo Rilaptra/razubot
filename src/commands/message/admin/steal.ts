@@ -1,20 +1,14 @@
 import type { GuildEmoji, Message } from "discord.js";
+
 import { config } from "../../../config";
 import type { MessageCommand } from "../../../utils/types";
-import {
-  animatedEmojiToUrl,
-  extractEmojiData,
-  loggerBot,
-  replyEmbed,
-} from "../../../utils/Utils";
+import { animatedEmojiToUrl, extractEmojiData, loggerBot, replyEmbed } from "../../../utils/Utils";
 
 const MAX_EMOJI_BYTES = 2 * 1024 * 1024;
 const MAX_BATCH = 10;
 
-const isDiscordEmoji = (arg: string) =>
-  arg.startsWith("<a:") || arg.startsWith("<:");
-const isImageUrl = (arg: string) =>
-  arg.startsWith("http://") || arg.startsWith("https://");
+const isDiscordEmoji = (arg: string) => arg.startsWith("<a:") || arg.startsWith("<:");
+const isImageUrl = (arg: string) => arg.startsWith("http://") || arg.startsWith("https://");
 
 const sanitizeEmojiName = (name: string) => {
   let emojiName = name.split(".")[0] || "emoji";
@@ -35,11 +29,7 @@ const fetchEmojiBuffer = async (url: string): Promise<Buffer | null> => {
   }
 };
 
-const createEmoji = async (
-  message: Message<true>,
-  name: string,
-  attachment: Buffer,
-) => {
+const createEmoji = async (message: Message<true>, name: string, attachment: Buffer) => {
   try {
     return await message.guild?.emojis.create({ name, attachment });
   } catch (error) {
@@ -100,9 +90,7 @@ const command: MessageCommand = {
 
     const createdEmojis: GuildEmoji[] = [];
     const failedEmojis: string[] = [];
-    const loadingEmojiUrl = animatedEmojiToUrl(
-      config.media.emojis.discord_loading,
-    );
+    const loadingEmojiUrl = animatedEmojiToUrl(config.media.emojis.discord_loading);
 
     const reply = (await replyEmbed(message, {
       title: "Stealing emojis...",
@@ -161,9 +149,7 @@ const command: MessageCommand = {
             try {
               const urlObject = new URL(emoji);
               const pathname = urlObject.pathname;
-              const filename = pathname.substring(
-                pathname.lastIndexOf("/") + 1,
-              );
+              const filename = pathname.substring(pathname.lastIndexOf("/") + 1);
               emojiName = sanitizeEmojiName(filename);
             } catch (error) {
               emojiName = emoji;

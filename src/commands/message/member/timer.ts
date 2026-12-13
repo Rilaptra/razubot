@@ -1,21 +1,9 @@
-import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-  Colors,
-} from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, Colors } from "discord.js";
+
 import { config } from "../../../config";
 import { TimerRepo } from "../../../database/db";
-import type {
-  MessageCommand,
-  TimerData,
-  UserTimerData,
-} from "../../../utils/types";
-import {
-  animatedEmojiToUrl,
-  buildEmbed,
-  replyEmbed,
-} from "../../../utils/Utils";
+import type { MessageCommand, TimerData, UserTimerData } from "../../../utils/types";
+import { animatedEmojiToUrl, buildEmbed, replyEmbed } from "../../../utils/Utils";
 
 const timerMethods: Record<string, TimerData> = {
   pomodoro: {
@@ -80,8 +68,7 @@ const command: MessageCommand = {
 
       try {
         const i = await reply.awaitMessageComponent({
-          filter: (btn) =>
-            btn.customId === "stop_timer" && btn.user.id === message.author.id,
+          filter: (btn) => btn.customId === "stop_timer" && btn.user.id === message.author.id,
           time: 60_000,
         });
         TimerRepo.deleteByUser(message.author.id);

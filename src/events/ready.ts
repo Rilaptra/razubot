@@ -1,4 +1,5 @@
 import { ActivityType, Events } from "discord.js";
+
 import { config } from "../config";
 import { serverStatistic } from "../functions/serverStatistic";
 import type { CustomClient } from "../utils/types";

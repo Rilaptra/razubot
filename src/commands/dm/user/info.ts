@@ -1,4 +1,5 @@
 import { version as DiscordJSVersion } from "discord.js";
+
 import { config } from "../../../config";
 import type { DMCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
@@ -9,9 +10,7 @@ const command: DMCommand = {
   usage: "info",
   execute: async (message, _args, client) => {
     const rssMb = Math.round(process.memoryUsage.rss() / 1024 / 1024);
-    const guildNames =
-      client.guilds.cache.map((guild) => `- ${guild.name}`).join("\n") ||
-      "None";
+    const guildNames = client.guilds.cache.map((guild) => `- ${guild.name}`).join("\n") || "None";
 
     return replyEmbed(message, {
       title: `${config.media.emojis.faq} ${client.user?.username} Information ${config.media.emojis.faq}`,

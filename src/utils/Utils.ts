@@ -1,10 +1,4 @@
 import {
-  LabelBuilder,
-  Message,
-  MessageFlags,
-  ModalBuilder,
-  TextInputBuilder,
-  TextInputStyle,
   type APIEmbed,
   type APIEmbedAuthor,
   type APIEmbedField,
@@ -16,7 +10,14 @@ import {
   type GuildMember,
   type GuildTextBasedChannel,
   type InteractionResponse,
+  LabelBuilder,
+  Message,
+  MessageFlags,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
 } from "discord.js";
+
 import { config } from "../config";
 
 const RESET = "\x1b[0m";
@@ -98,9 +99,7 @@ export function loggerBot(message: unknown, isError = false): void {
   const label = isError
     ? `${ansi.bgRed}${BOLD} ERROR ${RESET}`
     : `${ansi.bgGreen}${BOLD} INFO ${RESET}`;
-  const body = isError
-    ? `${ansi.red}${text}${RESET}`
-    : `${ansi.yellow}${text}${RESET}`;
+  const body = isError ? `${ansi.red}${text}${RESET}` : `${ansi.yellow}${text}${RESET}`;
 
   console.log(`${ts} ${label} ${body}`);
 }
@@ -112,9 +111,7 @@ export function createEditImageModal(): ModalBuilder {
     .setPlaceholder("A majestic unicorn in a field of rainbows")
     .setRequired(true);
 
-  const label = new LabelBuilder()
-    .setLabel("Enter your prompt")
-    .setTextInputComponent(promptInput);
+  const label = new LabelBuilder().setLabel("Enter your prompt").setTextInputComponent(promptInput);
 
   return new ModalBuilder()
     .setCustomId("edit_image_modal")
@@ -147,18 +144,8 @@ export function buildEmbed(
   baseType: Message | BaseInteraction,
   options: ReplyEmbedOptions,
 ): APIEmbed {
-  const {
-    title,
-    description,
-    image,
-    author,
-    color,
-    type,
-    fields,
-    thumbnail,
-    footer,
-    url,
-  } = options;
+  const { title, description, image, author, color, type, fields, thumbnail, footer, url } =
+    options;
 
   return {
     title: title || undefined,

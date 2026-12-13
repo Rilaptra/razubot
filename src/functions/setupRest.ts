@@ -1,4 +1,5 @@
 import { REST, Routes } from "discord.js";
+
 import { MetaRepo } from "../database/db";
 import type { CustomClient } from "../utils/types";
 import { loggerBot } from "../utils/Utils";
@@ -9,12 +10,8 @@ export async function setupRest(
   clientId: string,
   guildId?: string,
 ): Promise<void> {
-  const slashJson = Array.from(client.slashCommands.values()).map((cmd) =>
-    cmd.data.toJSON(),
-  );
-  const contextJson = Array.from(client.contextCommands.values()).map((cmd) =>
-    cmd.data.toJSON(),
-  );
+  const slashJson = Array.from(client.slashCommands.values()).map((cmd) => cmd.data.toJSON());
+  const contextJson = Array.from(client.contextCommands.values()).map((cmd) => cmd.data.toJSON());
 
   const registerGlobal = Bun.env.REGISTER_GLOBAL !== "false" || !guildId;
   const route = registerGlobal
@@ -26,13 +23,8 @@ export async function setupRest(
     .update(`${route}:${JSON.stringify(payload)}`)
     .digest("hex");
 
-  if (
-    Bun.env.FORCE_REGISTER !== "true" &&
-    MetaRepo.get("commands_hash") === hash
-  ) {
-    loggerBot(
-      `Skipped Discord command sync (${payload.length} commands unchanged).`,
-    );
+  if (Bun.env.FORCE_REGISTER !== "true" && MetaRepo.get("commands_hash") === hash) {
+    loggerBot(`Skipped Discord command sync (${payload.length} commands unchanged).`);
     return;
   }
 
@@ -50,9 +42,7 @@ export async function setupRest(
 
     await rest.put(route, { body: [...payload, ...entryPoint] });
     MetaRepo.set("commands_hash", hash);
-    loggerBot(
-      `Successfully registered ${payload.length} application commands.`,
-    );
+    loggerBot(`Successfully registered ${payload.length} application commands.`);
   } catch (error) {
     loggerBot(`Error registering application commands: ${error}`, true);
   }

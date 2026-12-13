@@ -14,8 +14,7 @@ const command: MessageCommand = {
       return replyEmbed(message, {
         title: "Invalid arguments",
         type: "error",
-        description:
-          "Usage: `reminder <hour> <minute> <second> <task> [date (DD/MM/YY)]`",
+        description: "Usage: `reminder <hour> <minute> <second> <task> [date (DD/MM/YY)]`",
       });
     }
 
@@ -36,8 +35,7 @@ const command: MessageCommand = {
     ) {
       return replyEmbed(message, {
         title: "Invalid time",
-        description:
-          "Use valid numbers: hour (0-23), minute (0-59), second (0-59).",
+        description: "Use valid numbers: hour (0-23), minute (0-59), second (0-59).",
         type: "error",
       });
     }
@@ -61,22 +59,9 @@ const command: MessageCommand = {
       const month = Number.parseInt(dateMatch[2], 10);
       const rawYear = Number.parseInt(dateMatch[3], 10);
       const fullYear = rawYear < 100 ? 2000 + rawYear : rawYear;
-      reminderDate = new Date(
-        fullYear,
-        month - 1,
-        day,
-        hours,
-        minutes,
-        seconds,
-      );
+      reminderDate = new Date(fullYear, month - 1, day, hours, minutes, seconds);
 
-      if (
-        Number.isNaN(reminderDate.getTime()) ||
-        day < 1 ||
-        day > 31 ||
-        month < 1 ||
-        month > 12
-      ) {
+      if (Number.isNaN(reminderDate.getTime()) || day < 1 || day > 31 || month < 1 || month > 12) {
         return replyEmbed(message, {
           title: "Invalid date",
           description: "Please use `DD/MM/YY` or `DD/MM/YYYY`.",
