@@ -1,20 +1,20 @@
-import {
-  APIEmbed,
-  AttachmentBuilder,
-  ContextMenuCommandBuilder,
-  Message,
-} from "discord.js";
-import { ContextMessageCommand } from "../../../../utils/types";
-import { replyEmbed, loggerBot } from "../../../../utils/Utils";
-import axios from "axios";
+import { AttachmentBuilder, ContextMenuCommandBuilder } from "discord.js";
+import type { ContextMessageCommand } from "../../../../utils/types";
+import { buildEmbed, loggerBot, replyEmbed } from "../../../../utils/Utils";
+
+const MAX_FILES = 10;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 async function linkContainImage(urls: string[]): Promise<string[]> {
-  const imageUrls = [];
-  for (const url of urls) {
+  const imageUrls: string[] = [];
+  for (const url of urls.slice(0, MAX_FILES)) {
     try {
-      const response = await fetch(url, { method: "HEAD" });
+      const response = await fetch(url, {
+        method: "HEAD",
+        signal: AbortSignal.timeout(5_000),
+      });
       const contentType = response.headers.get("content-type");
-      if (contentType && contentType.startsWith("image/")) {
+      if (contentType?.startsWith("image/")) {
         imageUrls.push(url);
       }
     } catch (error) {
@@ -24,15 +24,16 @@ async function linkContainImage(urls: string[]): Promise<string[]> {
   return imageUrls;
 }
 
-export = {
+const command: ContextMessageCommand = {
   data: new ContextMenuCommandBuilder()
     .setName("Extract Images")
     .setType(3)
     .setContexts([0, 1, 2])
     .setIntegrationTypes([0, 1]),
-  execute: async (interaction, client) => {
+  execute: async (interaction) => {
+    await interaction.deferReply();
     const { attachments, embeds } = interaction.targetMessage;
-    const imageUrls = [];
+    const imageUrls: string[] = [];
 
     // Extract from attachments
     for (const [, attachment] of attachments) {
@@ -70,46 +71,55 @@ export = {
       }
     }
 
-    if (imageUrls.length === 0) {
-      return replyEmbed(interaction, {
+    const uniqueUrls = [...new Set(imageUrls)].slice(0, MAX_FILES);
+    if (uniqueUrls.length === 0) {
+      await replyEmbed(interaction, {
         title: "No images found in this message.",
         type: "error",
+        editReply: true,
       });
+      return;
     }
 
     const downloadedImages = await Promise.all(
-      imageUrls.map(async (url) => {
+      uniqueUrls.map(async (url, idx) => {
         try {
-          const response = await axios.get(url, {
-            responseType: "arraybuffer",
+          const response = await fetch(url, {
+            signal: AbortSignal.timeout(10_000),
           });
-          const fileName = url.split("/").pop() || "image.jpg";
-          return { fileName, data: Buffer.from(response.data) };
+          if (!response.ok) return null;
+          const bytes = await response.arrayBuffer();
+          if (bytes.byteLength > MAX_IMAGE_BYTES) return null;
+          const pathname = new URL(url).pathname;
+          const rawName = pathname.split("/").pop() || `image_${idx + 1}.png`;
+          const fileName = rawName
+            .replace(/[^a-zA-Z0-9._-]/g, "_")
+            .slice(0, 60);
+          return { fileName, data: Buffer.from(bytes) };
         } catch (error) {
           loggerBot(`Error downloading image ${url}: ${error}`, true);
           return null;
         }
-      })
+      }),
     );
 
-    await interaction.reply({
+    await interaction.editReply({
       embeds: [
-        (await replyEmbed(interaction, {
-          title: "Here all the extracted images",
-          fields: imageUrls
-            .filter((img) => img !== null)
-            .map((img, index) => ({
-              name: `Image ${index + 1}`,
-              value: `${img}`,
-            })),
-          onlyEmbed: true,
+        buildEmbed(interaction, {
+          title: "Here are all extracted images",
+          fields: uniqueUrls.map((img, index) => ({
+            name: `Image ${index + 1}`,
+            value: img,
+          })),
           type: "success",
           footer: "user",
-        })) as APIEmbed,
+        }),
       ],
-      files: downloadedImages
-        .filter((img) => img !== null)
-        .map((img) => new AttachmentBuilder(img.data, { name: img.fileName })),
+      files: downloadedImages.flatMap((img) =>
+        img ? [new AttachmentBuilder(img.data, { name: img.fileName })] : [],
+      ),
     });
   },
-} as ContextMessageCommand;
+};
+
+export default command;

@@ -1,11 +1,25 @@
 export const config = {
-  prefix: ".",
-  embedColor: "#0099ff",
-  owner: "800976578410053655",
+  prefix: Bun.env.BOT_PREFIX || ".",
+  embedColor: 0x0099ff,
+  owner: Bun.env.OWNER_ID || "800976578410053655",
   defaultCooldown: 3000,
-  mongoOptions: {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
+  stats: {
+    intervalMs: 10 * 60 * 1000,
+    channels: {
+      buyer: "1218912064320573481",
+      visitor: "1127785546027122760",
+      member: "1127781550143053884",
+      bot: "1127782018021867591",
+      rdp: "1128511482720702504",
+      date: "1315590533426712596",
+      uptime: "1345284581481381918",
+    },
+    roles: {
+      buyer: "1202523972957380618",
+      norep: "1231936264874496092",
+      visitor: "1110518344085426248",
+    },
+    repChannelId: "1216879089508679790",
   },
   media: {
     images: {

@@ -1,200 +1,137 @@
-import chalk from "chalk"; // <-- Tambahkan ini
 import {
+  LabelBuilder,
   Message,
-  APIEmbedField,
-  APIEmbedFooter,
-  BaseInteraction,
-  APIEmbedThumbnail,
-  CommandInteraction,
-  ButtonInteraction,
-  ModalSubmitInteraction,
-  InteractionResponse,
-  APIEmbed,
-  APIEmbedImage,
-  APIEmbedAuthor,
-  ActionRowBuilder,
+  MessageFlags,
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
+  type APIEmbed,
+  type APIEmbedAuthor,
+  type APIEmbedField,
+  type APIEmbedFooter,
+  type APIEmbedImage,
+  type APIEmbedThumbnail,
+  type BaseInteraction,
+  type Guild,
+  type GuildMember,
+  type GuildTextBasedChannel,
+  type InteractionResponse,
 } from "discord.js";
 import { config } from "../config";
-import { GoogleGenerativeAI, InlineDataPart } from "@google/generative-ai";
-import axios from "axios";
 
-export const GeminiAI = {
-  icon_url:
-    "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
-  model: {
-    image_gen_exp: "gemini-2.0-flash-exp-image-generation",
-    flash_exp: "gemini-2.0-flash-exp",
-    pro_exp: "gemini-2.5-pro-exp-03-25",
-    thinking: "gemini-2.0-flash-thinking-exp-01-21",
-    flash: "gemini-2.0-flash",
-  },
-};
+const RESET = "\x1b[0m";
+const BOLD = "\x1b[1m";
 
-/**
- * Given a message, this function will recursively fetch all the attachments
- * from the message and its referenced message, convert them to inline data
- * parts, and return an array of these inline data parts.
- *
- * @param message The message to fetch attachments from
- * @returns An array of inline data parts
- */
-export async function getMedia(
-  message: Message<true>
-): Promise<InlineDataPart[]> {
-  if (message.attachments.size === 0) {
-    if (message.reference) {
-      if (!message.reference.messageId) return [];
-      const msg = await message.channel.messages.fetch(
-        message.reference.messageId
-      );
-      return getMedia(msg);
-    }
-  }
-  const mediaParts: InlineDataPart[] = [];
-  for (const attachment of message.attachments.values()) {
-    try {
-      const response = await axios.get(attachment.url, {
-        responseType: "arraybuffer",
-      });
-      const buffer = Buffer.from(response.data);
-      const mimeType = attachment.contentType || "application/octet-stream";
-
-      mediaParts.push({
-        inlineData: {
-          data: buffer.toString("base64"),
-          mimeType: mimeType,
-        },
-      });
-    } catch (error) {
-      console.error("Error fetching attachment:", error);
-    }
-  }
-  return mediaParts;
-}
+export const ansi = {
+  green: Bun.color("#4ade80", "ansi") ?? "\x1b[92m",
+  yellow: Bun.color("#facc15", "ansi") ?? "\x1b[93m",
+  red: Bun.color("#f87171", "ansi") ?? "\x1b[91m",
+  cyan: Bun.color("#22d3ee", "ansi") ?? "\x1b[96m",
+  magenta: Bun.color("#e879f9", "ansi") ?? "\x1b[95m",
+  white: Bun.color("#f8fafc", "ansi") ?? "\x1b[97m",
+  bgRed: "\x1b[101m",
+  bgGreen: "\x1b[102m",
+  reset: RESET,
+  bold: BOLD,
+} as const;
 
 export function formatDate(date: Date): string {
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleString("en-US", {
     year: "numeric",
-    month: "long",
-    day: "numeric",
+    month: "short",
+    day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
   });
 }
 
 export function parseArgs(content: string): string[] {
-  return content.slice(1).trim().split(/ +/);
+  return content.slice(config.prefix.length).trim().split(/\s+/);
 }
 
 export function truncate(str: string, length: number): string {
   return str.length > length ? `${str.substring(0, length)}...` : str;
 }
 
-// HAPUS FUNGSI toColorANSI DAN colorizeTextTerminal
-
-/**
- * Prints a message to the console with a timestamp and colored text
- * @param message the message to be logged
- * @param isError whether the message is an error or not
- * @returns null
- */
-export function loggerBot(message: any, isError = false) {
-  const timestamp = chalk.greenBright(`[${formatDate(new Date())}]`);
-  const label = isError
-    ? chalk.bgRedBright.bold(" ERROR ")
-    : chalk.bgGreenBright.bold(" INFO ");
-  const msg = isError
-    ? chalk.redBright(message.toString())
-    : chalk.yellowBright(message.toString());
-
-  console.log(`${timestamp} ${label} ${msg}`);
-  return null;
+export function parseDurationMs(input: string): number | null {
+  const match = input.trim().match(/^(\d+)(s|m|h|d)?$/i);
+  if (!match) return null;
+  const value = Number.parseInt(match[1], 10);
+  const unit = (match[2] || "s").toLowerCase();
+  const multipliers: Record<string, number> = {
+    s: 1_000,
+    m: 60_000,
+    h: 3_600_000,
+    d: 86_400_000,
+  };
+  return value * (multipliers[unit] ?? 1_000);
 }
 
-/**
- * Creates a modal for editing an image prompt.
- *
- * @returns A ModalBuilder with a single action row containing a text input with
- * the custom ID "image_prompt" that is required and has a placeholder of "A
- * majestic unicorn in a field of rainbows".
- */
-export function createEditImageModal(): ModalBuilder {
-  const modal = new ModalBuilder()
-    .setCustomId("edit_image_modal")
-    .setTitle("Edit Image Prompt");
+export async function resolveGuildMember(
+  message: Message<true>,
+  arg?: string,
+): Promise<GuildMember | undefined> {
+  const mentioned = message.mentions.members?.first();
+  if (mentioned) return mentioned;
+  if (!arg) return undefined;
+  const id = arg.replace(/[<@!>]/g, "");
+  if (!/^\d{17,20}$/.test(id)) return undefined;
+  return (
+    message.guild.members.cache.get(id) ??
+    (await message.guild.members.fetch(id).catch(() => undefined))
+  );
+}
 
+export async function sendAdminLog(guild: Guild, text: string): Promise<void> {
+  const logChannel = guild.channels.cache.find(
+    (ch) => ch.name === "admin-logs" && ch.isTextBased(),
+  ) as GuildTextBasedChannel | undefined;
+  if (!logChannel) return;
+  await logChannel.send(text).catch(() => {});
+}
+
+export function loggerBot(message: unknown, isError = false): void {
+  const text = typeof message === "string" ? message : String(message);
+  const ts = `${ansi.green}[${formatDate(new Date())}]${RESET}`;
+  const label = isError
+    ? `${ansi.bgRed}${BOLD} ERROR ${RESET}`
+    : `${ansi.bgGreen}${BOLD} INFO ${RESET}`;
+  const body = isError
+    ? `${ansi.red}${text}${RESET}`
+    : `${ansi.yellow}${text}${RESET}`;
+
+  console.log(`${ts} ${label} ${body}`);
+}
+
+export function createEditImageModal(): ModalBuilder {
   const promptInput = new TextInputBuilder()
     .setCustomId("image_prompt")
-    .setLabel("Enter your prompt")
     .setStyle(TextInputStyle.Paragraph)
     .setPlaceholder("A majestic unicorn in a field of rainbows")
     .setRequired(true);
 
-  return modal.addComponents(
-    new ActionRowBuilder<TextInputBuilder>().addComponents(promptInput)
-  );
-}
+  const label = new LabelBuilder()
+    .setLabel("Enter your prompt")
+    .setTextInputComponent(promptInput);
 
-/**
- * Generates an edited image based on a prompt and image URL
- * @param imageUrl URL of the image to edit
- * @param prompt The prompt to use for generating the edited image
- * @returns The base64 encoded image data of the generated image, or null if there was an error
- */
-export async function generateEditImage(
-  imageUrl: string,
-  prompt: string
-): Promise<InlineDataPart["inlineData"] | null> {
-  try {
-    const { data } = await axios.get(imageUrl, { responseType: "arraybuffer" });
-    const imageBuffer = Buffer.from(data, "base64"); // No need for 'base64' here, just consume the buffer
-
-    const inputData: InlineDataPart = {
-      inlineData: {
-        data: imageBuffer.toString("base64"),
-        mimeType: "image/png", //  You might want to dynamically determine the mime type
-      },
-    };
-
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!); // Added '!' to assert non-null
-    const model = genAI.getGenerativeModel({
-      model: GeminiAI.model.image_gen_exp,
-      generationConfig: { responseModalities: ["Image", "Text"] }, //Consider if you really need both modalities
-    });
-
-    const { response } = await model.generateContent([
-      `You're the best ai image editor. Just respond with the edited image. Please edit this image with this prompt: ${prompt}`,
-      inputData,
-    ]);
-
-    // Simplified candidate and part checking
-    const imagePart = response.candidates?.[0]?.content.parts.find(
-      (part) => part.inlineData
-    );
-    if (!imagePart?.inlineData) {
-      loggerBot("No inline image data found in the Gemini response.", true);
-      return null;
-    }
-
-    return imagePart.inlineData;
-  } catch (error) {
-    loggerBot(`Error generating image: ${error}`, true); // More specific error logging
-    return null; // Consistent return type
-  }
+  return new ModalBuilder()
+    .setCustomId("edit_image_modal")
+    .setTitle("Edit Image Prompt")
+    .addLabelComponents(label);
 }
 
 type EmbedType = "success" | "error" | undefined;
 type FooterType = "user" | "client" | APIEmbedFooter | undefined;
 
-interface ReplyEmbedOptions {
+export interface ReplyEmbedOptions {
   title: string;
   description?: string;
   followUp?: boolean;
   onlySend?: boolean;
   onlyEmbed?: boolean;
+  ephemeral?: boolean;
   color?: number;
   type?: EmbedType;
   fields?: APIEmbedField[];
@@ -206,68 +143,25 @@ interface ReplyEmbedOptions {
   editReply?: boolean;
 }
 
-/**
- * Reply to a Discord interaction with a formatted embed message.
- *
- * This function handles multiple interaction types and provides different reply strategies
- * based on the provided options.
- *
- * @param baseType - The interaction or message to reply to
- * @param options - Configuration options for the embed reply
- * @param options.title - The title of the embed
- * @param options.description - The main content of the embed
- * @param options.image - Image to display in the embed
- * @param options.author - Author information for the embed
- * @param options.fields - Array of field objects to include in the embed
- * @param options.thumbnail - Thumbnail image for the embed (defaults based on type)
- * @param options.footer - Footer configuration: "user" (shows requester info), "client" (shows bot info), or custom footer object
- * @param options.url - URL for the embed title to link to
- * @param options.color - Custom color for the embed (overrides type-based colors)
- * @param options.type - Predefined type ("success" = green, "error" = red, default = blue)
- * @param options.followUp - When true, sends as a follow-up message (only for applicable interactions)
- * @param options.editReply - When true, edits the original reply instead of sending a new one
- * @param options.onlySend - When true, sends a message to the channel without replying to the interaction
- * @param options.onlyEmbed - When true, returns the embed object instead of sending a message
- *
- * @returns Promise resolving to the sent message, interaction response, or void
- * @throws Error if incompatible options are provided or if interaction doesn't support reply
- */
-export async function replyEmbed(
+export function buildEmbed(
   baseType: Message | BaseInteraction,
-  options: ReplyEmbedOptions
-): Promise<Message | InteractionResponse | APIEmbed | void> {
+  options: ReplyEmbedOptions,
+): APIEmbed {
   const {
     title,
     description,
     image,
     author,
-    followUp = false,
-    onlySend = false,
     color,
     type,
     fields,
     thumbnail,
     footer,
     url,
-    editReply = false,
-    onlyEmbed = false,
   } = options;
 
-  // Validate options
-  const exclusiveOptions = [onlyEmbed, editReply, onlySend, followUp].filter(
-    (option) => option === true
-  );
-
-  if (exclusiveOptions.length > 1) {
-    loggerBot(
-      "Invalid Option: Only one of 'onlyEmbed', 'editReply', 'onlySend', or 'followUp' options can be true.",
-      true
-    );
-  }
-
-  // Build embed object
-  const embed: APIEmbed = {
-    title,
+  return {
+    title: title || undefined,
     description,
     color: getEmbedColor(color, type),
     footer: getFooterConfig(baseType, footer),
@@ -278,91 +172,92 @@ export async function replyEmbed(
     image,
     author,
   };
+}
+
+export async function replyEmbed(
+  baseType: Message | BaseInteraction,
+  options: ReplyEmbedOptions,
+): Promise<Message | InteractionResponse | APIEmbed | void> {
+  const {
+    followUp = false,
+    onlySend = false,
+    editReply = false,
+    onlyEmbed = false,
+    ephemeral = false,
+  } = options;
+
+  const embed = buildEmbed(baseType, options);
 
   if (onlyEmbed) {
     return embed;
   }
 
-  // Handle different interaction types and reply strategies
   try {
     if (onlySend && baseType.channel && "send" in baseType.channel) {
-      return baseType.channel.send({ embeds: [embed] });
+      return await baseType.channel.send({ embeds: [embed] });
     }
 
     if (baseType instanceof Message) {
+      if (editReply && baseType.editable) {
+        return await baseType.edit({ embeds: [embed] });
+      }
       return await baseType.reply({ embeds: [embed] });
     }
 
-    if (followUp && isFollowUpInteraction(baseType)) {
+    if (!baseType.isRepliable()) {
+      loggerBot("Interaction does not support reply functionality", true);
+      return;
+    }
+
+    const flags = ephemeral ? MessageFlags.Ephemeral : undefined;
+
+    if (followUp) {
       return await baseType.followUp({
         embeds: [embed],
-        ephemeral: true,
+        flags: options.ephemeral === false ? undefined : MessageFlags.Ephemeral,
       });
     }
 
-    if (editReply && isReplyInteraction(baseType) && baseType.replied) {
-      return await baseType.editReply({
-        embeds: [embed],
-      });
+    if (editReply && (baseType.replied || baseType.deferred)) {
+      return await baseType.editReply({ embeds: [embed] });
     }
 
-    if (isReplyInteraction(baseType)) {
-      return await baseType.reply({ embeds: [embed] });
+    if (baseType.deferred && !baseType.replied) {
+      return await baseType.editReply({ embeds: [embed] });
     }
 
-    loggerBot("Interaction does not support reply functionality", true);
+    if (baseType.replied) {
+      return await baseType.followUp({ embeds: [embed], flags });
+    }
+
+    return await baseType.reply({ embeds: [embed], flags });
   } catch (error) {
-    console.error("Failed to send embed reply:", error);
+    loggerBot(`Failed to send embed reply: ${error}`, true);
     throw error;
   }
 }
 
-/**
- * Determines the color to use for the embed based on provided color or type
- *
- * @param color - Optional custom color override
- * @param type - Optional preset type that determines color
- * @returns Number representing the color in hexadecimal
- */
 function getEmbedColor(color?: number, type?: string): number {
   if (color !== undefined) return color;
-
-  switch (type) {
-    case "success":
-      return 0x00ff00; // Green
-    case "error":
-      return 0xff0000; // Red
-    default:
-      return 0x0099ff; // Blue (default)
-  }
+  if (type === "success") return 0x00ff00;
+  if (type === "error") return 0xff0000;
+  return config.embedColor;
 }
 
-/**
- * Creates appropriate footer configuration based on options
- *
- * @param interaction - The interaction object
- * @param footer - Footer option ("user", "client", or custom footer)
- * @returns Footer configuration object or undefined
- */
 function getFooterConfig(
   interaction: Message | BaseInteraction,
-  footer?: "user" | "client" | APIEmbedFooter
+  footer?: "user" | "client" | APIEmbedFooter,
 ): APIEmbedFooter | undefined {
   if (footer === "user") {
     const username =
       interaction instanceof Message
         ? interaction.author.username
-        : `Requested by ${interaction.user.tag}`;
-
+        : `Requested by ${interaction.user.username}`;
     const avatarURL =
       interaction instanceof Message
         ? interaction.author.displayAvatarURL()
         : interaction.user.displayAvatarURL();
-
-    return {
-      text: username,
-      icon_url: avatarURL,
-    };
+    return { text: username, icon_url: avatarURL };
   }
 
   if (footer === "client") {
@@ -375,77 +270,30 @@ function getFooterConfig(
   return footer;
 }
 
-/**
- * Gets the default thumbnail based on message type
- *
- * @param type - The type of message ("error", "success", or other)
- * @returns Thumbnail configuration object
- */
 function getDefaultThumbnail(type?: string): { url: string } | undefined {
   if (type === "error") {
     return { url: animatedEmojiToUrl(config.media.emojis.nope) };
   }
-
   if (type === "success") {
     return { url: animatedEmojiToUrl(config.media.emojis.yeap) };
   }
-
   return undefined;
 }
 
-/**
- * Extracts data from a string in the format `<a:name:id>`
- * where `<a` is the animated indicator, `name` is the name of the
- * emoji, and `id` is the ID of the emoji.
- *
- * @param emojiOrEmojis - The string to extract data from
- * @returns An object with `animated`, `name`, and `id` properties, or
- * `null` if the string is not in the correct format
- */
-export function extractEmojiData(emojiOrEmojis: string): EmojiData | null {
-  if (!emojiOrEmojis.startsWith("<")) return null;
-  const [animated, name, id] = emojiOrEmojis.split(":");
-  return { animated: animated === "<a", name, id: id?.slice(0, -1) };
-}
-
-type EmojiData = {
+export type EmojiData = {
   animated: boolean;
   name: string;
   id: string | undefined;
 };
-export function animatedEmojiToUrl(emoji: string): string {
-  return `https://cdn.discordapp.com/emojis/${
-    extractEmojiData(emoji)?.id
-  }.gif?animated=true`;
-}
-/**
- * Type guard to check if an interaction supports followUp
- */
-function isFollowUpInteraction(
-  interaction: BaseInteraction
-): interaction is
-  | CommandInteraction
-  | ButtonInteraction
-  | ModalSubmitInteraction {
-  return (
-    interaction instanceof CommandInteraction ||
-    interaction instanceof ButtonInteraction ||
-    interaction instanceof ModalSubmitInteraction
-  );
+
+export function extractEmojiData(emojiOrEmojis: string): EmojiData | null {
+  if (!emojiOrEmojis.startsWith("<")) return null;
+  const [animated, name, id] = emojiOrEmojis.split(":");
+  if (!name || !id) return null;
+  return { animated: animated === "<a", name, id: id.slice(0, -1) };
 }
 
-/**
- * Type guard to check if an interaction supports reply/editReply
- */
-function isReplyInteraction(
-  interaction: BaseInteraction
-): interaction is
-  | CommandInteraction
-  | ButtonInteraction
-  | ModalSubmitInteraction {
-  return (
-    interaction instanceof CommandInteraction ||
-    interaction instanceof ButtonInteraction ||
-    interaction instanceof ModalSubmitInteraction
-  );
+export function animatedEmojiToUrl(emoji: string): string {
+  const id = extractEmojiData(emoji)?.id;
+  return `https://cdn.discordapp.com/emojis/${id}.gif?animated=true`;
 }

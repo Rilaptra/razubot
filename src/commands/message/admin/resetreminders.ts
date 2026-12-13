@@ -1,15 +1,15 @@
-import { EmbedBuilder } from "discord.js";
-import { MessageCommand } from "../../../utils/types";
+import { ReminderRepo } from "../../../database/db";
+import type { MessageCommand } from "../../../utils/types";
 import { loggerBot, replyEmbed } from "../../../utils/Utils";
-import Reminder from "../../../database/models/Reminder";
 
-export = {
+const command: MessageCommand = {
   name: "resetreminders",
   description: "Reset all reminders",
   usage: "resetreminders",
-  execute: async (message, client) => {
+  execute: async (message, _args, client) => {
     try {
-      await Reminder.deleteMany();
+      ReminderRepo.deleteAll();
+      client.scheduler.reschedule();
       await replyEmbed(message, {
         title: "Reminders reset",
         type: "success",
@@ -25,4 +25,6 @@ export = {
       });
     }
   },
-} as MessageCommand;
+};
+
+export default command;

@@ -1,49 +1,41 @@
 import {
-  ActionRowBuilder,
+  LabelBuilder,
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
 } from "discord.js";
 
-export const TRANSLATE_MODAL_ID_PREFIX = "tr_modal:"; // Changed underscore to colon
+export const TRANSLATE_MODAL_ID_PREFIX = "tr_modal:";
 export const TRANSLATE_MODAL_TEXT_INPUT_ID = "reply_text_input";
 
-/**
- * Creates the modal for composing a reply.
- * @param buttonInteractionId - The ID of the button interaction that triggered the modal.
- * @param originalLanguage - The language the reply should be translated *to*.
- * @param targetLanguage - The language the original message was translated *to* (used for placeholder).
- * @returns A ModalBuilder instance.
- */
 export function createReplyModal(
   buttonInteractionId: string,
   originalLanguage: string,
-  targetLanguage: string
+  targetLanguage: string,
 ): ModalBuilder {
-  // Use colon as separator
   const customId = `${TRANSLATE_MODAL_ID_PREFIX}${buttonInteractionId}:${originalLanguage}:${targetLanguage}`;
-
-  const replyModal = new ModalBuilder()
-    .setCustomId(customId)
-    .setTitle(`Compose Reply in ${originalLanguage}`);
 
   const replyTextInput = new TextInputBuilder()
     .setCustomId(TRANSLATE_MODAL_TEXT_INPUT_ID)
-    .setLabel(`Your message (will be translated)`)
     .setPlaceholder(
-      `Type your reply here (ideally in ${targetLanguage}). It will be translated to ${originalLanguage}...`
+      `Type your reply here (ideally in ${targetLanguage}). It will be translated to ${originalLanguage}...`.slice(
+        0,
+        100,
+      ),
     )
     .setStyle(TextInputStyle.Paragraph)
     .setMinLength(1)
-    .setMaxLength(1500) // Keep length limit reasonable
+    .setMaxLength(1500)
     .setRequired(true);
 
-  const modalActionRow = new ActionRowBuilder<TextInputBuilder>().addComponents(
-    replyTextInput
-  );
-  replyModal.addComponents(modalActionRow);
+  const label = new LabelBuilder()
+    .setLabel("Your message (will be translated)")
+    .setTextInputComponent(replyTextInput);
 
-  return replyModal;
+  return new ModalBuilder()
+    .setCustomId(customId)
+    .setTitle(`Compose Reply in ${originalLanguage}`.slice(0, 45))
+    .addLabelComponents(label);
 }
 
 /**
@@ -52,7 +44,7 @@ export function createReplyModal(
  * @returns An object containing the originalLanguage and targetLanguage, or null if parsing fails.
  */
 export function parseReplyModalId(
-  customId: string
+  customId: string,
 ): { originalLanguage: string; targetLanguage: string } | null {
   const prefix = TRANSLATE_MODAL_ID_PREFIX;
   if (!customId.startsWith(prefix)) {
@@ -66,7 +58,7 @@ export function parseReplyModalId(
   if (parts.length !== 3) {
     // Expecting buttonInteractionId, originalLang, targetLang
     console.error(
-      `[parseReplyModalId] Invalid parts count: ${parts.length} for ID ${customId}`
+      `[parseReplyModalId] Invalid parts count: ${parts.length} for ID ${customId}`,
     );
     return null;
   }

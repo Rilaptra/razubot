@@ -1,12 +1,16 @@
 import { ActionRowBuilder, StringSelectMenuBuilder } from "discord.js";
-import { MessageCommand } from "../../../utils/types";
+import type { MessageCommand } from "../../../utils/types";
 
-export = {
+const command: MessageCommand = {
   name: "commands",
   description: "Shows all available commands",
   usage: "commands",
-  execute: async (message, args, client) => {
-    message.reply({
+  execute: async (message, _args, client) => {
+    const options = Array.from(client.commands.values())
+      .slice(0, 25)
+      .map((cmd) => ({ label: cmd.name, value: cmd.name }));
+
+    await message.reply({
       embeds: [
         {
           title: "Command List",
@@ -18,19 +22,19 @@ export = {
           color: 0x00ff00,
         },
       ],
-      components: [
-        new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-          new StringSelectMenuBuilder()
-            .setCustomId("commands")
-            .setPlaceholder("Select a command")
-            .addOptions(
-              client.commands.map((command) => ({
-                label: command.name,
-                value: command.name,
-              }))
-            )
-        ),
-      ],
+      components:
+        options.length > 0
+          ? [
+              new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+                new StringSelectMenuBuilder()
+                  .setCustomId("commands")
+                  .setPlaceholder("Select a command")
+                  .addOptions(options),
+              ),
+            ]
+          : [],
     });
   },
-} as MessageCommand;
+};
+
+export default command;

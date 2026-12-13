@@ -1,21 +1,23 @@
 import { config } from "../../../config";
-import { TriggerCommand } from "../../../utils/types";
+import type { TriggerCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
 
-export = {
+const trigger: TriggerCommand = {
   name: "+rep",
   execute: async (message, args, client) => {
-    const me =
-      message.mentions.users.first() || args[0]?.includes(`<@${config.owner}>`);
+    const mentionsOwner =
+      message.mentions.users.has(config.owner) ||
+      args.some((arg) => arg.includes(config.owner));
 
-    if (!me)
+    if (!mentionsOwner) {
       return replyEmbed(message, {
-        title: "Please tag the owner or provide their ID",
-        description: "Usage: +rep <user>",
+        title: "Please tag the owner",
+        description: `Usage: \`+rep <@${config.owner}> <review>\``,
         type: "error",
       });
+    }
 
-    replyEmbed(message, {
+    await replyEmbed(message, {
       title: `Thanks ${message.author.username} for buying my script!`,
       footer: {
         text: client.user?.username || "",
@@ -24,4 +26,6 @@ export = {
       color: 0x00ff00,
     });
   },
-} as TriggerCommand;
+};
+
+export default trigger;

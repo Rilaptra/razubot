@@ -1,20 +1,14 @@
-import { Activity, ActivityType, PresenceManager } from "discord.js";
-import { loggerBot } from "../utils/Utils";
+import { ActivityType, Events } from "discord.js";
 import { config } from "../config";
-import { loadReminders } from "../functions/loadReminders";
-import { CustomClient } from "../utils/types";
 import { serverStatistic } from "../functions/serverStatistic";
-import { loadTimers } from "../functions/loadTimer";
+import type { CustomClient } from "../utils/types";
+import { ansi, loggerBot } from "../utils/Utils";
 
 export default (client: CustomClient): void => {
-  client.on("ready", async () => {
-    if (!client.user) return loggerBot("User not found", true);
-    loggerBot(`Logged in as ${client.user.tag}!`, false);
+  client.once(Events.ClientReady, async (readyClient) => {
+    loggerBot(`${ansi.cyan}Logged in as ${readyClient.user.tag}!${ansi.reset}`);
 
-    // const rpAssets: RawRichPresenceAssets = {};
-    // const rp = new RichPresenceAssets(rpActivity, rpAssets);
-
-    client.user.setPresence({
+    readyClient.user.setPresence({
       status: "online",
       activities: [
         {
@@ -25,29 +19,32 @@ export default (client: CustomClient): void => {
       ],
     });
 
-    loggerBot(
-      `Set presence to: ${client.user?.presence.activities[0].name}`,
-      false
-    );
+    client.scheduler.start();
 
-    // load reminders and timeouts
-    await loadReminders(client);
+    const guildId = Bun.env.GUILD_ID;
+    if (!guildId || Bun.env.ENABLE_STATS === "false") return;
 
-    // load timer
-    await loadTimers(client);
+    const guild = await client.guilds.fetch(guildId).catch(() => null);
+    if (!guild) {
+      loggerBot(`Stats guild ${guildId} not found, skipping stats loop.`, true);
+      return;
+    }
 
-    // load server statistic
-    const serverFunc = async () => {
+    // Fetch guild members once on startup; gateway events keep cache updated
+    await guild.members.fetch().catch(() => {});
+
+    const runStats = async () => {
       try {
-        const guild = await client.guilds.fetch(process.env.GUILD_ID!);
-        await guild.members.fetch();
-        serverStatistic(guild);
+        await serverStatistic(guild);
       } catch (error) {
-        loggerBot(`Error loading server statistic: ${error}`, true);
+        loggerBot(`Error updating server statistics: ${error}`, true);
       }
     };
-    await serverFunc();
-    setInterval(serverFunc, 1000 * 60 * 5);
-    loggerBot("Server statistic loaded", false);
+
+    await runStats();
+    client.statsInterval = setInterval(() => {
+      void runStats();
+    }, config.stats.intervalMs);
+    loggerBot("Server statistics monitor active.");
   });
 };

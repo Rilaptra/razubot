@@ -4,55 +4,54 @@ import {
   ButtonBuilder,
   ButtonStyle,
   Colors,
+  MessageFlags,
 } from "discord.js";
-import { ButtonComponent } from "../../utils/types";
-import {
-  createEditImageModal,
-  GeminiAI,
-  generateEditImage,
-  loggerBot,
-} from "../../utils/Utils";
 import { config } from "../../config";
+import { editImage, GeminiAI } from "../../services/gemini";
+import type { ButtonComponent } from "../../utils/types";
+import { createEditImageModal, loggerBot } from "../../utils/Utils";
 
-export = {
+const button: ButtonComponent = {
   customId: "edit_prompt",
-  execute: async (interaction, _client) => {
+  execute: async (interaction) => {
     const modal = createEditImageModal();
     await interaction.showModal(modal);
 
     try {
       const modalSubmit = await interaction.awaitModalSubmit({
-        time: 300000,
-        filter: (mInter: { customId: string; user: { id: string } }) =>
-          mInter.customId === "edit_image_modal" &&
-          mInter.user.id === interaction.user.id,
+        time: 300_000,
+        filter: (m) =>
+          m.customId === "edit_image_modal" &&
+          m.user.id === interaction.user.id,
       });
 
-      await modalSubmit.deferReply(); // Await the deferral
+      await modalSubmit.deferReply();
       const selectedImage =
-        interaction.message.embeds?.[0].image?.url ||
+        interaction.message.embeds?.[0]?.image?.url ||
         interaction.message.attachments.first()?.url;
       if (!selectedImage) {
-        modalSubmit.editReply({
+        await modalSubmit.editReply({
           content: "No image found in this message.",
         });
         return;
       }
+
       const prompt = modalSubmit.fields.getTextInputValue("image_prompt");
+      const generated = await editImage(selectedImage, prompt);
 
-      const generatedImageData = await generateEditImage(selectedImage, prompt);
-
-      if (!generatedImageData) {
-        modalSubmit.editReply({
-          //Consistent return
+      if (!generated) {
+        await modalSubmit.editReply({
           content: `Failed to generate image with prompt: "${prompt}"`,
         });
         return;
       }
 
+      const safeName =
+        (prompt.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40) || "edited") +
+        ".png";
       const imageAttachment = new AttachmentBuilder(
-        Buffer.from(generatedImageData.data, "base64"),
-        { name: `${prompt}.png` }
+        Buffer.from(generated.data, "base64"),
+        { name: safeName },
       );
 
       await modalSubmit.editReply({
@@ -60,14 +59,9 @@ export = {
         embeds: [
           {
             color: Colors.Yellow,
-            image: {
-              url: `attachment://${imageAttachment.name}`,
-            },
+            image: { url: `attachment://${safeName}` },
             footer: {
-              text: `${GeminiAI.model.image_gen_exp
-                .split("-")
-                .map((s) => s[0].toUpperCase() + s.slice(1))
-                .join(" ")}`,
+              text: GeminiAI.model.image,
               icon_url: GeminiAI.icon_url,
             },
             author: {
@@ -85,16 +79,20 @@ export = {
               .setCustomId("edit_prompt")
               .setStyle(ButtonStyle.Primary)
               .setLabel("Edit")
-              .setEmoji(config.media.emojis.edit)
+              .setEmoji(config.media.emojis.edit),
           ),
         ],
       });
     } catch (error) {
-      loggerBot(`Modal submit error: ${error}`, true); // More specific error
-      await interaction.followUp({
-        content: "An error occurred while processing your request.",
-        ephemeral: true,
-      }); //Give user feedback
+      loggerBot(`Modal submit error: ${error}`, true);
+      await interaction
+        .followUp({
+          content: "An error occurred or the prompt modal timed out.",
+          flags: MessageFlags.Ephemeral,
+        })
+        .catch(() => {});
     }
   },
-} as ButtonComponent;
+};
+
+export default button;

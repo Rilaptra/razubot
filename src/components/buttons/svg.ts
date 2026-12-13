@@ -1,34 +1,32 @@
 import { AttachmentBuilder } from "discord.js";
-import { ButtonComponent } from "../../utils/types";
-import axios from "axios";
-import { animatedEmojiToUrl, replyEmbed } from "../../utils/Utils";
 import { config } from "../../config";
+import type { ButtonComponent } from "../../utils/types";
+import { animatedEmojiToUrl, loggerBot, replyEmbed } from "../../utils/Utils";
 
-export = {
+const button: ButtonComponent = {
   customId: "svg",
-  execute: async (interaction, client) => {
-    const { customId } = interaction;
-
-    const [_, rumus] = customId.split(":");
-
-    if (!rumus) {
+  execute: async (interaction) => {
+    const rumus = interaction.customId.slice(
+      interaction.customId.indexOf(":") + 1,
+    );
+    if (!rumus || !interaction.customId.includes(":")) {
       return replyEmbed(interaction, {
         title: "Format customId tidak valid",
         description: "CustomId harus berformat 'svg:<latex_rumus>'",
         type: "error",
+        ephemeral: true,
       });
     }
 
     await interaction.deferReply();
 
     try {
-      const res = await axios.get(
-        `http://latex.codecogs.com/svg.image?${rumus
-          .trim()
-          .replaceAll(" ", "&space;")}`
+      const res = await fetch(
+        `https://latex.codecogs.com/svg.image?${encodeURIComponent(rumus.trim())}`,
+        { signal: AbortSignal.timeout(15_000) },
       );
 
-      if (!res.data) {
+      if (!res.ok) {
         return replyEmbed(interaction, {
           title: "Rumus tidak ditemukan atau error pada server codecogs",
           type: "error",
@@ -36,11 +34,10 @@ export = {
         });
       }
 
-      const attachment = new AttachmentBuilder(Buffer.from(res.data), {
-        name: "math.svg",
-      });
+      const buffer = Buffer.from(await res.arrayBuffer());
+      const attachment = new AttachmentBuilder(buffer, { name: "math.svg" });
 
-      interaction.editReply({
+      await interaction.editReply({
         embeds: [
           {
             title: "Download Success!",
@@ -53,11 +50,11 @@ export = {
             thumbnail: { url: animatedEmojiToUrl(config.media.emojis.yeap) },
           },
         ],
-        files: [attachment], // Kirim attachment
+        files: [attachment],
       });
     } catch (error) {
-      console.error("Error saat mendapatkan gambar LaTeX:", error);
-      replyEmbed(interaction, {
+      loggerBot(`Error fetching LaTeX SVG: ${error}`, true);
+      await replyEmbed(interaction, {
         title: "Terjadi Kesalahan",
         description: "Gagal memproses rumus LaTeX atau server tidak merespon.",
         type: "error",
@@ -65,4 +62,6 @@ export = {
       });
     }
   },
-} as ButtonComponent;
+};
+
+export default button;

@@ -1,31 +1,40 @@
-import axios from "axios";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
+import type { MessageCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
-import { MessageCommand } from "../../../utils/types";
 
-export = {
+const command: MessageCommand = {
   name: "rumus",
-  description: "nulis rumus return gambar",
-  usage: "rumus <rumus>",
-  execute: async (message, args, client) => {
-    if (args.length === 0)
+  description: "Render rumus LaTeX menjadi gambar",
+  usage: "rumus <latex>",
+  execute: async (message, args) => {
+    if (args.length === 0) {
       return replyEmbed(message, {
         title: "Rumus tidak boleh kosong",
         type: "error",
       });
-
-    try {
-      const content = args.join(" ");
-      const url = `http://latex.codecogs.com/png.image?\\dpi{200}\\bg{white}&space;${content
-        .trim()
-        .replaceAll(" ", "&space;")}`;
-
-      message.channel.send(url);
-    } catch (error) {
-      replyEmbed(message, {
-        title: "Error",
-        description: (error as { message: string }).message,
-        type: "error",
-      });
     }
+
+    const content = args.join(" ").trim();
+    const url = `https://latex.codecogs.com/png.image?\\dpi{200}\\bg{white}${encodeURIComponent(content)}`;
+
+    const components =
+      content.length <= 90
+        ? [
+            new ActionRowBuilder<ButtonBuilder>().addComponents(
+              new ButtonBuilder()
+                .setCustomId(`png:${content}`)
+                .setLabel("Download PNG")
+                .setStyle(ButtonStyle.Primary),
+              new ButtonBuilder()
+                .setCustomId(`svg:${content}`)
+                .setLabel("Download SVG")
+                .setStyle(ButtonStyle.Secondary),
+            ),
+          ]
+        : [];
+
+    await message.channel.send({ content: url, components });
   },
-} as MessageCommand;
+};
+
+export default command;

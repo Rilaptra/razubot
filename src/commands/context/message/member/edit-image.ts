@@ -1,16 +1,17 @@
 import {
-  ContextMenuCommandBuilder,
+  ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  ActionRowBuilder,
-  APIEmbed,
   Colors,
-  MessageContextMenuCommandInteraction,
-  Attachment,
-  Embed,
+  ContextMenuCommandBuilder,
+  MessageFlags,
+  type APIEmbed,
+  type Attachment,
+  type Embed,
+  type MessageContextMenuCommandInteraction,
 } from "discord.js";
-import { ContextMessageCommand } from "../../../../utils/types";
 import { config } from "../../../../config";
+import type { ContextMessageCommand } from "../../../../utils/types";
 import { loggerBot } from "../../../../utils/Utils";
 
 // Helper Functions
@@ -20,7 +21,7 @@ import { loggerBot } from "../../../../utils/Utils";
  */
 const extractImageUrls = (
   attachments: Map<string, Attachment>,
-  embeds: Embed[]
+  embeds: Embed[],
 ): string[] => {
   const imageUrls: string[] = [];
 
@@ -45,7 +46,7 @@ const createImageEmbed = (
   imageUrl: string,
   page: number,
   totalImages: number,
-  interaction: MessageContextMenuCommandInteraction
+  interaction: MessageContextMenuCommandInteraction,
 ): APIEmbed => ({
   image: { url: imageUrl },
   timestamp: new Date().toISOString(),
@@ -62,7 +63,7 @@ const createImageEmbed = (
  */
 const createNavigationButtons = (
   currentPage: number,
-  totalImages: number
+  totalImages: number,
 ): ActionRowBuilder<ButtonBuilder> => {
   const prevButton = new ButtonBuilder()
     .setCustomId("prev")
@@ -87,26 +88,26 @@ const createNavigationButtons = (
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
     prevButton,
     nextButton,
-    promptButton
+    promptButton,
   );
 };
 
-// Main Command Logic
-export = {
+const command: ContextMessageCommand = {
   data: new ContextMenuCommandBuilder()
     .setName("Edit Image")
     .setType(3)
     .setIntegrationTypes(0, 1)
     .setContexts(0, 1, 2),
 
-  async execute(interaction, _client) {
+  async execute(interaction) {
     const { embeds, attachments } = interaction.targetMessage;
     const images = extractImageUrls(attachments, embeds);
     if (images.length === 0) {
-      return interaction.reply({
+      await interaction.reply({
         content: "No images found in this message.",
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
+      return;
     }
 
     let currentPage = 0;
@@ -118,31 +119,35 @@ export = {
       components: [createNavigationButtons(page, images.length)],
     });
 
-    const initialMessage = await interaction.reply({
+    const response = await interaction.reply({
       ...generateEmbedData(currentPage),
+      withResponse: true,
     });
+    const initialMessage = response.resource?.message;
+    if (!initialMessage) return;
 
     const collector = initialMessage.createMessageComponentCollector({
       filter: (i) =>
-        ["prev", "next", "edit_prompt"].includes(i.customId) &&
+        (i.customId === "prev" || i.customId === "next") &&
         i.user.id === interaction.user.id,
-      time: 60000,
+      time: 60_000,
     });
 
     collector.on("collect", async (i) => {
       if (i.customId === "next") {
         currentPage = (currentPage + 1) % images.length;
-        await i.update(generateEmbedData(currentPage));
       } else if (i.customId === "prev") {
         currentPage = (currentPage - 1 + images.length) % images.length;
-        await i.update(generateEmbedData(currentPage));
       }
+      await i.update(generateEmbedData(currentPage));
     });
 
     collector.on("end", () => {
       initialMessage.edit({ components: [] }).catch((error) => {
-        loggerBot(`Error editing message: ${error}`, true); // Log the error from .catch
+        loggerBot(`Error clearing edit-image buttons: ${error}`, true);
       });
     });
   },
-} as ContextMessageCommand;
+};
+
+export default command;

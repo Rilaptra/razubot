@@ -1,29 +1,29 @@
-import { APIEmbedField, Guild, Message } from "discord.js";
+import type { APIEmbedField, Guild, Message } from "discord.js";
 import { config } from "../../../config";
-import { MessageCommand } from "../../../utils/types";
+import type { MessageCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
 
 const chunkFields = (fields: APIEmbedField[], chunkSize: number) => {
-  const chunks = [];
+  const chunks: APIEmbedField[][] = [];
   for (let i = 0; i < fields.length; i += chunkSize) {
     chunks.push(fields.slice(i, i + chunkSize));
   }
   return chunks;
 };
 
-export = {
+const command: MessageCommand = {
   name: "serverinfo",
   description: "Get information about the server",
   usage: "serverinfo",
 
-  async execute(message: Message<true>, args: string[], client) {
+  async execute(message: Message<true>) {
     const guild = message.guild as Guild;
     const features = guild.features.join(", ") || "No features";
     const roles = guild.roles.cache.size;
     const channels = guild.channels.cache.size;
     const members = guild.memberCount;
     const verfiedMembers = guild.members.cache.filter((member) =>
-      member.roles.cache.has("1110518344085426248")
+      member.roles.cache.has(config.stats.roles.visitor),
     ).size;
     const bots = guild.members.cache.filter((member) => member.user.bot).size;
     const emojis = guild.emojis.cache.size;
@@ -106,13 +106,13 @@ export = {
         inline: true,
       },
       {
-        name: `${config.media.emojis.arrow_kanan} Server Icon link`,
-        value: `${guild.iconURL()}`,
+        name: `${config.media.emojis.arrow_kanan} Server Icon`,
+        value: guild.iconURL() ?? "None",
         inline: true,
       },
       {
-        name: `${config.media.emojis.arrow_kanan} Server Banner link`,
-        value: `${guild.bannerURL()}`,
+        name: `${config.media.emojis.arrow_kanan} Server Banner`,
+        value: guild.bannerURL() ?? "None",
         inline: true,
       },
     ];
@@ -120,11 +120,9 @@ export = {
     const fieldChunks = chunkFields(fields, 25);
 
     for (let i = 0; i < fieldChunks.length; i++) {
-      replyEmbed(message, {
-        title: `${config.media.emojis.faq} Server Information ${
-          config.media.emojis.faq
-        } ${
-          fieldChunks.length > 1 ? `(Part ${i + 1}/${fieldChunks.length})` : ""
+      await replyEmbed(message, {
+        title: `${config.media.emojis.faq} Server Information ${config.media.emojis.faq}${
+          fieldChunks.length > 1 ? ` (Part ${i + 1}/${fieldChunks.length})` : ""
         }`,
         fields: fieldChunks[i],
         thumbnail: { url: guild.iconURL() || config.media.images.profile },
@@ -133,4 +131,6 @@ export = {
       });
     }
   },
-} as MessageCommand;
+};
+
+export default command;

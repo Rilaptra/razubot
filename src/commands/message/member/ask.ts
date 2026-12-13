@@ -1,21 +1,24 @@
-import { GoogleGenerativeAI, Part } from "@google/generative-ai";
+import type { Part } from "@google/genai";
 import {
   AttachmentBuilder,
   Colors,
-  Message,
   EmbedBuilder,
-  InteractionResponse,
-  APIEmbed,
+  Message,
+  type APIEmbed,
+  type InteractionResponse,
 } from "discord.js";
-import {
-  replyEmbed,
-  animatedEmojiToUrl,
-  getMedia,
-  loggerBot,
-  GeminiAI,
-} from "../../../utils/Utils";
 import { config } from "../../../config";
-import { MessageCommand } from "../../../utils/types";
+import {
+  fetchMediaParts,
+  GeminiAI,
+  streamMultimodal,
+} from "../../../services/gemini";
+import type { MessageCommand } from "../../../utils/types";
+import {
+  animatedEmojiToUrl,
+  loggerBot,
+  replyEmbed,
+} from "../../../utils/Utils";
 
 /**
  * Formats a Gemini model name string for display (e.g., "gemini-pro" -> "Gemini Pro").
@@ -38,11 +41,11 @@ function formatModelName(modelName: string): string {
 async function sendErrorEmbed(
   message: Message<true>,
   title: string,
-  error: any
+  error: any,
 ) {
   loggerBot(
     `Error in 'ask' command: ${title} - ${error?.message || error}`,
-    true
+    true,
   );
   await replyEmbed(message, {
     title: title,
@@ -64,9 +67,9 @@ async function sendErrorEmbed(
 async function streamGeminiResponse(
   message: Message<true>,
   prompt: string,
-  imageParts: Part[]
+  imageParts: Part[],
 ): Promise<void> {
-  const modelName = GeminiAI.model.image_gen_exp; // Using the specific model for this command
+  const modelName = GeminiAI.model.image;
   const formattedModelName = formatModelName(modelName);
 
   let replyMessage: Message<true> | InteractionResponse | APIEmbed | void =
@@ -90,34 +93,19 @@ async function streamGeminiResponse(
       },
     })) as Message<true>; // Assert type assuming replyEmbed returns a Message here
 
-    const genai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-    const model = genai.getGenerativeModel({
-      model: modelName,
-      // Explicitly request image generation capability if needed by the model
-      generationConfig: { responseModalities: ["Text", "Image"] },
-    });
+    const stream = await streamMultimodal(prompt, imageParts);
 
-    const stream = await model.generateContentStream([prompt, ...imageParts]);
-
-    for await (const chunk of stream.stream) {
-      // Check for safety ratings or blocks if necessary
-      // if (chunk.candidates?.[0]?.finishReason === "SAFETY") {
-      //   await sendErrorEmbed(message, "Content Moderation Error", { message: "Response blocked due to safety concerns." });
-      //   if (replyMessage instanceof Message && !firstChunk) { // Edit initial if nothing else sent
-      //      // Optionally edit the initial message to show the error
-      //   }
-      //   return;
-      // }
-
+    for await (const chunk of stream) {
       const parts = chunk.candidates?.[0]?.content?.parts;
       if (!parts) continue;
 
       for (const part of parts) {
+        if (part.thought) continue;
         if (part.text) {
           responseText += part.text;
         }
 
-        if (part.inlineData) {
+        if (part.inlineData?.data) {
           const imageBuffer = Buffer.from(part.inlineData.data, "base64");
           const imageName = `gemini_image_${Date.now()}.png`;
           const attachment = new AttachmentBuilder(imageBuffer, {
@@ -190,7 +178,7 @@ async function streamGeminiResponse(
             .setColor(Colors.Orange)
             .setTitle("No Response")
             .setDescription(
-              "The AI did not generate a response for this prompt."
+              "The AI did not generate a response for this prompt.",
             )
             .setFooter({
               text: formattedModelName,
@@ -218,7 +206,7 @@ async function streamGeminiResponse(
               .setDescription(
                 `An error occurred.\n\`\`\`${
                   error.message || "Unknown error"
-                }\`\`\``
+                }\`\`\``,
               )
               .setThumbnail(animatedEmojiToUrl(config.media.emojis.nope))
               .setFooter({ text: `Gemini Error`, iconURL: GeminiAI.icon_url })
@@ -229,7 +217,7 @@ async function streamGeminiResponse(
       } catch (editError) {
         loggerBot(
           `Failed to edit initial message with error: ${editError}`,
-          true
+          true,
         );
       }
     }
@@ -255,15 +243,14 @@ const command: MessageCommand = {
 
     let imageParts: Part[] = [];
     try {
-      imageParts = await getMedia(message);
-    } catch (error: any) {
+      imageParts = await fetchMediaParts(message);
+    } catch (error: unknown) {
       await sendErrorEmbed(message, "Media Processing Error", error);
-      return; // Stop execution if media processing fails
+      return;
     }
 
-    // Initiate the streaming response
     await streamGeminiResponse(message, prompt, imageParts);
   },
 };
 
-export = command;
+export default command;

@@ -1,25 +1,15 @@
 import {
+  ComponentType,
   ContextMenuCommandBuilder,
   EmbedBuilder,
-  StringSelectMenuBuilder,
-  ActionRowBuilder,
-  CacheType,
-  ComponentType, // <-- Import ComponentType
-  InteractionResponse,
-  MessageContextMenuCommandInteraction,
-  StringSelectMenuInteraction,
-  ButtonInteraction,
-  ModalSubmitInteraction,
-  APIEmbed,
-  Message,
+  MessageFlags,
+  type APIEmbed,
+  type ButtonInteraction,
+  type CacheType,
+  type Message,
+  type ModalSubmitInteraction,
+  type StringSelectMenuInteraction,
 } from "discord.js";
-import { ContextMessageCommand, CustomClient } from "../../../../utils/types";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { GeminiAI, loggerBot } from "../../../../utils/Utils";
-import {
-  createLanguageSelectMenu,
-  TRANSLATE_SELECT_ID_PREFIX,
-} from "../../../../components/selectMenus/translateLanguageSelect";
 import {
   createReplyButton,
   parseReplyButtonId,
@@ -31,102 +21,60 @@ import {
   TRANSLATE_MODAL_ID_PREFIX,
   TRANSLATE_MODAL_TEXT_INPUT_ID,
 } from "../../../../components/modals/translateReplyModal";
+import {
+  createLanguageSelectMenu,
+  TRANSLATE_SELECT_ID_PREFIX,
+} from "../../../../components/selectMenus/translateLanguageSelect";
+import {
+  detectLanguage,
+  GeminiAI,
+  translateText,
+} from "../../../../services/gemini";
+import type { ContextMessageCommand } from "../../../../utils/types";
+import { loggerBot } from "../../../../utils/Utils";
 
-export = {
+const command: ContextMessageCommand = {
   data: new ContextMenuCommandBuilder()
     .setName("Translate")
-    .setType(3) // MESSAGE type
-    .setIntegrationTypes(0, 1) // Guild, User Installs
-    .setContexts(0, 1, 2), // Guild, Bot DM, Private Channel
-  execute: async (
-    interaction: MessageContextMenuCommandInteraction, // Type yang lebih spesifik
-    _client: CustomClient // Client mungkin diperlukan untuk handler terpusat
-  ) => {
-    // 1. Defer Reply (Ephemeral)
-    let initialReply: InteractionResponse<boolean>;
+    .setType(3)
+    .setIntegrationTypes(0, 1)
+    .setContexts(0, 1, 2),
+  execute: async (interaction) => {
     try {
-      initialReply = await interaction.deferReply({ ephemeral: true });
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     } catch (error) {
-      loggerBot("Failed to defer reply for translation", true);
-      console.error(error);
-      // Tidak bisa mengirim pesan error jika defer gagal total
+      loggerBot(`Failed to defer reply for translation: ${error}`, true);
       return;
     }
 
-    // 2. Validasi API Key
-    if (!process.env.GEMINI_API_KEY) {
-      try {
-        await interaction.editReply({
+    if (!Bun.env.GEMINI_API_KEY) {
+      await interaction
+        .editReply({
           content:
             "Configuration error: GEMINI_API_KEY is not set. Please contact the bot owner.",
-        });
-      } catch (editError) {
-        loggerBot("Failed to edit reply for API key error", true);
-      }
+        })
+        .catch(() => {});
       return;
     }
 
-    const targetMessage = interaction.targetMessage;
-    const { content, embeds } = targetMessage;
+    const { content, embeds } = interaction.targetMessage;
     const textToDetect = content || embeds?.[0]?.description || "";
 
     if (!textToDetect) {
-      try {
-        await interaction.editReply({
+      await interaction
+        .editReply({
           content: "This message doesn't contain any text to translate.",
-        });
-      } catch (editError) {
-        loggerBot("Failed to edit reply for no text error", true);
-      }
+        })
+        .catch(() => {});
       return;
     }
 
-    const genai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-    let originalLanguage = "unknown";
-
-    // 3. Deteksi Bahasa Asli
-    try {
-      loggerBot(
-        `Attempting language detection for: "${textToDetect.substring(0, 50)}"`
-      );
-      const detectionModel = genai.getGenerativeModel({
-        model: GeminiAI.model.flash, // Model cepat cocok untuk deteksi
-        systemInstruction:
-          "Detect the language of the following text. Respond ONLY with the name of the language in English (e.g., 'English', 'Japanese', 'Indonesian'). If unsure or multiple languages, respond with 'unknown'.",
-      });
-      // Batasi panjang teks untuk deteksi agar lebih efisien & hemat token
-      const detectionResult = await detectionModel.generateContent(
-        textToDetect.substring(0, 300)
-      );
-      const detectedLangText =
-        detectionResult.response.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-
-      if (
-        detectedLangText &&
-        detectedLangText.toLowerCase() !== "unknown" &&
-        !detectedLangText.includes(" ")
-      ) {
-        // Ambil kata pertama jika ada lebih dari satu (misal "Brazilian Portuguese" -> "Portuguese") - sesuaikan jika perlu
-        originalLanguage = detectedLangText.split(" ")[0];
-        loggerBot(`Detected language: ${originalLanguage}`);
-      } else {
-        loggerBot(
-          `Language detection failed or returned 'unknown'. Response: "${detectedLangText}"`,
-          true
-        );
-        originalLanguage = "unknown"; // Pastikan tetap unknown
-      }
-    } catch (error) {
-      loggerBot("Error during language detection API call:", true);
-      console.error(error);
-      // Tidak fatal, bisa dilanjutkan dengan 'unknown'
-      originalLanguage = "unknown";
-    }
+    const originalLanguage = await detectLanguage(textToDetect);
 
     // 4. Buat Select Menu using component function
     const selectRow = createLanguageSelectMenu(
       interaction.id,
-      originalLanguage
+      originalLanguage,
     );
 
     // 5. Tampilkan Select Menu (edit reply awal) dan dapatkan Message object
@@ -192,67 +140,26 @@ export = {
       // Lanjutkan proses terjemahan meskipun update gagal
     }
 
-    // 7. Lakukan Terjemahan ke Bahasa Target
-    const translationModel = genai.getGenerativeModel({
-      model: GeminiAI.model.flash, // Gunakan model sesuai kebutuhan
-      systemInstruction: `You are an expert translator. Translate the following text to ${targetLanguage}. Respond ONLY with the translated text, maintaining the original structure or format if possible. Do not add any extra explanations, introductions, or formatting unless it was part of the original text. If the input is empty or just whitespace, respond with an empty string.`,
-    });
-
     const translated = {
       content: "",
       embeds: [] as { original: APIEmbed; translatedDesc: string | null }[],
     };
     let translationErrorOccurred = false;
 
-    // Terjemahkan Konten Utama
-    if (content && content.trim().length > 0) {
-      // Hanya terjemahkan jika ada konten non-whitespace
-      try {
-        loggerBot(`Translating content to ${targetLanguage}...`);
-        const contentResult = await translationModel.generateContent(content);
-        const text =
-          contentResult.response.candidates?.[0]?.content?.parts?.[0]?.text;
-        translated.content = text ?? "[Content Translation Error]";
-        if (!text) translationErrorOccurred = true;
-      } catch (error) {
-        loggerBot("Error translating content:", true);
-        console.error(error);
-        translated.content = "[Content Translation Error]";
-        translationErrorOccurred = true;
-      }
+    if (content.trim().length > 0) {
+      const text = await translateText(content, targetLanguage);
+      translated.content = text ?? "[Content Translation Error]";
+      if (!text) translationErrorOccurred = true;
     }
 
-    // Terjemahkan Deskripsi Embed
-    if (embeds.length > 0) {
-      loggerBot(
-        `Translating ${embeds.length} embed(s) to ${targetLanguage}...`
-      );
-      for (const [index, embed] of embeds.entries()) {
-        let translatedDesc: string | null = null;
-        // Hanya terjemahkan jika ada deskripsi non-whitespace
-        if (embed.description && embed.description.trim().length > 0) {
-          try {
-            loggerBot(`Translating embed ${index + 1} description...`);
-            const embedResult = await translationModel.generateContent(
-              embed.description
-            );
-            const text =
-              embedResult.response.candidates?.[0]?.content?.parts?.[0]?.text;
-            translatedDesc = text ?? "[Embed Translation Error]";
-            if (!text) translationErrorOccurred = true;
-          } catch (error) {
-            loggerBot(
-              `Error translating embed ${index + 1} description:`,
-              true
-            );
-            console.error(error);
-            translatedDesc = "[Embed Translation Error]";
-            translationErrorOccurred = true;
-          }
-        }
-        // Simpan embed asli dan deskripsi terjemahan (atau null jika tidak diterjemahkan)
-        translated.embeds.push({ original: embed.toJSON(), translatedDesc });
+    for (const embed of embeds) {
+      let translatedDesc: string | null = null;
+      if (embed.description && embed.description.trim().length > 0) {
+        const text = await translateText(embed.description, targetLanguage);
+        translatedDesc = text ?? "[Embed Translation Error]";
+        if (!text) translationErrorOccurred = true;
       }
+      translated.embeds.push({ original: embed.toJSON(), translatedDesc });
     }
 
     // 8. Buat Embed Hasil Terjemahan
@@ -276,7 +183,7 @@ export = {
     const buttonRow = createReplyButton(
       interaction.id,
       originalLanguage,
-      targetLanguage
+      targetLanguage,
     );
 
     // 10. Tampilkan Hasil Terjemahan + Tombol
@@ -285,7 +192,7 @@ export = {
     if (
       !finalContent &&
       finalEmbeds.every(
-        (e) => !e.data.description || e.data.description.startsWith("[")
+        (e) => !e.data.description || e.data.description.startsWith("["),
       )
     ) {
       // Jika tidak ada konten DAN semua deskripsi embed kosong atau error
@@ -316,9 +223,9 @@ export = {
         await interaction.followUp({
           content:
             "Failed to display the full translation result in the original message.",
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
-      } catch (followUpError) {
+      } catch {
         loggerBot("Failed to send follow-up error message", true);
       }
       return;
@@ -328,7 +235,7 @@ export = {
     if (originalLanguage === "unknown") {
       loggerBot(
         "Original language unknown, not waiting for reply button.",
-        false
+        false,
       );
       return;
     }
@@ -366,16 +273,14 @@ export = {
     if (!parsedButtonId) {
       loggerBot(
         `Invalid or unparseable button customId: ${buttonInteraction.customId}`,
-        true
+        true,
       );
-      try {
-        await buttonInteraction.reply({
+      await buttonInteraction
+        .reply({
           content: "Error processing reply button (invalid ID format).",
-          ephemeral: true,
-        });
-      } catch (replyError) {
-        loggerBot("Failed to reply to invalid button ID interaction", true);
-      }
+          flags: MessageFlags.Ephemeral,
+        })
+        .catch(() => {});
       return;
     }
 
@@ -385,142 +290,87 @@ export = {
     } = parsedButtonId;
 
     if (btnOriginalLanguage === "unknown") {
-      // Ini seharusnya tidak terjadi karena tombol dinonaktifkan, tapi cek lagi
-      loggerBot("Reply button clicked but original language is unknown.", true);
-      try {
-        await buttonInteraction.reply({
+      await buttonInteraction
+        .reply({
           content:
             "Cannot create reply modal as original language was unknown.",
-          ephemeral: true,
-        });
-      } catch (replyError) {
-        loggerBot("Failed to reply to unknown original language button", true);
-      }
+          flags: MessageFlags.Ephemeral,
+        })
+        .catch(() => {});
       return;
     }
 
-    // 13. Buat dan Tampilkan Modal using component function
     const replyModal = createReplyModal(
-      buttonInteraction.id, // Use button interaction ID for modal uniqueness
+      buttonInteraction.id,
       btnOriginalLanguage,
-      btnTargetLanguage
+      btnTargetLanguage,
     );
-    const modalId = replyModal.data.custom_id!; // Get the generated custom ID
+    const modalId = replyModal.data.custom_id!;
 
     try {
       await buttonInteraction.showModal(replyModal);
     } catch (showModalError) {
-      loggerBot("Failed to show reply modal", true);
-      console.error(showModalError);
-      // Mungkin interaksi tombol sudah terlalu lama
-      try {
-        await buttonInteraction.followUp({
+      loggerBot(`Failed to show reply modal: ${showModalError}`, true);
+      await buttonInteraction
+        .followUp({
           content: "Sorry, couldn't open the reply composer.",
-          ephemeral: true,
-        });
-      } catch (followUpError) {
-        loggerBot(
-          "Failed to send follow-up error for modal show failure",
-          true
-        );
-      }
+          flags: MessageFlags.Ephemeral,
+        })
+        .catch(() => {});
       return;
     }
 
-    // 14. Tunggu Submit Modal
     let modalSubmitInteraction: ModalSubmitInteraction<CacheType>;
     try {
-      // Filter uses the updated prefix (ending with ':')
       const modalCollectorFilter = (i: ModalSubmitInteraction<CacheType>) =>
         i.user.id === interaction.user.id &&
         i.customId.startsWith(TRANSLATE_MODAL_ID_PREFIX) &&
         i.customId === modalId;
 
-      // Gunakan awaitModalSubmit dari interaksi TOMBOL
       modalSubmitInteraction = await buttonInteraction.awaitModalSubmit({
         filter: modalCollectorFilter,
-        time: 300_000, // Timeout 5 menit untuk mengisi modal
+        time: 300_000,
       });
-    } catch (error) {
-      loggerBot("Reply modal submission timed out or failed.", false);
-      // Tidak perlu balas karena modal hilang sendiri / user cancel
+    } catch {
       return;
     }
 
-    // Beri tahu user bahwa sedang diproses
-    try {
-      await modalSubmitInteraction.deferReply({ ephemeral: true });
-    } catch (deferError) {
-      loggerBot("Failed to defer modal submission reply", true);
-      // Tetap lanjutkan proses terjemahan
-    }
+    await modalSubmitInteraction
+      .deferReply({ flags: MessageFlags.Ephemeral })
+      .catch(() => {});
 
-    // 15. Proses Teks dari Modal dan Terjemahkan Balik
     const replyText = modalSubmitInteraction.fields.getTextInputValue(
-      TRANSLATE_MODAL_TEXT_INPUT_ID // Use constant for input ID
+      TRANSLATE_MODAL_TEXT_INPUT_ID,
     );
-
-    // Parse modal ID using component function
     const parsedModalId = parseReplyModalId(modalSubmitInteraction.customId);
 
     if (!parsedModalId) {
-      loggerBot(
-        `Invalid or unparseable modal customId: ${modalSubmitInteraction.customId}`,
-        true
-      );
-      try {
-        await modalSubmitInteraction.editReply({
+      await modalSubmitInteraction
+        .editReply({
           content:
             "Error processing reply modal submission (invalid ID format).",
-        });
-      } catch (replyError) {
-        loggerBot("Failed to edit reply for invalid modal ID", true);
-      }
+        })
+        .catch(() => {});
       return;
     }
 
-    // We only need the original language to translate *to*
     const { originalLanguage: modalOriginalLanguage } = parsedModalId;
+    const translatedReply = await translateText(
+      replyText,
+      modalOriginalLanguage,
+    );
 
-    // Model untuk terjemahan balik
-    const reverseTranslationModel = genai.getGenerativeModel({
-      model: GeminiAI.model.flash,
-      // Instruksi lebih fleksibel: terjemahkan ke bahasa target, biarkan AI mendeteksi bahasa input
-      systemInstruction: `You are an expert translator. Translate the following text into ${modalOriginalLanguage}. Respond ONLY with the translated text. Do not add any extra information, explanations, or introductions. If the input is empty, respond with an empty string.`,
-    });
-
-    try {
-      loggerBot(
-        `Translating reply from user input to ${modalOriginalLanguage}...`
-      );
-      const reverseResult = await reverseTranslationModel.generateContent(
-        replyText
-      );
-      const translatedReply =
-        reverseResult.response.candidates?.[0]?.content?.parts?.[0]?.text;
-
-      if (translatedReply && translatedReply.trim().length > 0) {
-        // 16. Tampilkan Hasil Terjemahan Balik (Edit reply modal)
-        await modalSubmitInteraction.editReply({
-          content: `**Your reply translated to ${modalOriginalLanguage}:**\n\`\`\`\n${translatedReply}\n\`\`\`\nCopy the text above to send your message.`,
-          // Ephemeral sudah diatur saat defer
-        });
-      } else {
-        await modalSubmitInteraction.editReply({
-          content:
-            "Sorry, I couldn't translate your reply back to the original language. The result was empty or invalid.",
-        });
-      }
-    } catch (error) {
-      loggerBot("Error translating reply back:", true);
-      console.error(error);
-      try {
-        await modalSubmitInteraction.editReply({
-          content: "An error occurred while translating your reply.",
-        });
-      } catch (editError) {
-        loggerBot("Failed to edit reply for reverse translation error", true);
-      }
+    if (translatedReply && translatedReply.trim().length > 0) {
+      await modalSubmitInteraction.editReply({
+        content: `**Your reply translated to ${modalOriginalLanguage}:**\n\`\`\`\n${translatedReply}\n\`\`\`\nCopy the text above to send your message.`,
+      });
+    } else {
+      await modalSubmitInteraction.editReply({
+        content:
+          "Sorry, I couldn't translate your reply back to the original language.",
+      });
     }
   },
-} as ContextMessageCommand; // Pastikan type assertion ini benar
+};
+
+export default command;

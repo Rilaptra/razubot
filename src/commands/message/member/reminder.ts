@@ -1,67 +1,87 @@
-import { Colors, APIEmbed } from "discord.js";
-import Reminder from "../../../database/models/Reminder";
-import { MessageCommand } from "../../../utils/types";
-import {
-  animatedEmojiToUrl,
-  loggerBot,
-  replyEmbed,
-} from "../../../utils/Utils";
-import { config } from "../../../config";
+import { ReminderRepo } from "../../../database/db";
+import type { MessageCommand } from "../../../utils/types";
+import { loggerBot, replyEmbed } from "../../../utils/Utils";
 
-export = {
+const DATE_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/;
+
+const command: MessageCommand = {
   name: "reminder",
   description: "Set a reminder",
-  usage: "<hour> <minute> <second> <task> [date (DD/MM/YY)]",
-  example: "10 30 00 Do laundry 25/12/24",
+  usage: "reminder <hour> <minute> <second> <task> [date (DD/MM/YY)]",
+  example: "10 30 00 Do laundry 25/12/26",
   execute: async (message, args, client) => {
     if (args.length < 4) {
       return replyEmbed(message, {
         title: "Invalid arguments",
         type: "error",
         description:
-          "Usage: `reminder <hour> <minute> <second> <task> [date (DD/MM/YY)](optional)`",
+          "Usage: `reminder <hour> <minute> <second> <task> [date (DD/MM/YY)]`",
       });
     }
 
-    const hours = parseInt(args[0]);
-    const minutes = parseInt(args[1]);
-    const seconds = parseInt(args[2]);
-    const task = args
-      .slice(3, args.length - (args.length > 6 ? 3 : 0))
-      .join(" ");
-    const dateString =
-      args.length > 6
-        ? args.slice(-1)[0]
-        : args.length === 6
-        ? args.slice(-1)[0]
-        : undefined;
+    const hours = Number.parseInt(args[0], 10);
+    const minutes = Number.parseInt(args[1], 10);
+    const seconds = Number.parseInt(args[2], 10);
 
-    if (isNaN(hours) || isNaN(minutes) || isNaN(seconds)) {
-      return message.reply(
-        "Invalid time format. Please use numbers for hour, minute, and second."
-      );
+    if (
+      Number.isNaN(hours) ||
+      Number.isNaN(minutes) ||
+      Number.isNaN(seconds) ||
+      hours < 0 ||
+      hours > 23 ||
+      minutes < 0 ||
+      minutes > 59 ||
+      seconds < 0 ||
+      seconds > 59
+    ) {
+      return replyEmbed(message, {
+        title: "Invalid time",
+        description:
+          "Use valid numbers: hour (0-23), minute (0-59), second (0-59).",
+        type: "error",
+      });
     }
 
-    let reminderDate;
-    if (dateString) {
-      const [day, month, year] = dateString.split("/").map(Number);
+    const rest = args.slice(3);
+    const lastToken = rest[rest.length - 1] ?? "";
+    const dateMatch = rest.length >= 2 ? lastToken.match(DATE_RE) : null;
+    const task = (dateMatch ? rest.slice(0, -1) : rest).join(" ").trim();
+
+    if (!task) {
+      return replyEmbed(message, {
+        title: "Missing task",
+        description: "Please provide a reminder task.",
+        type: "error",
+      });
+    }
+
+    let reminderDate: Date;
+    if (dateMatch) {
+      const day = Number.parseInt(dateMatch[1], 10);
+      const month = Number.parseInt(dateMatch[2], 10);
+      const rawYear = Number.parseInt(dateMatch[3], 10);
+      const fullYear = rawYear < 100 ? 2000 + rawYear : rawYear;
       reminderDate = new Date(
-        2000 + year,
+        fullYear,
         month - 1,
         day,
         hours,
         minutes,
-        seconds
+        seconds,
       );
+
       if (
-        isNaN(reminderDate.getTime()) ||
+        Number.isNaN(reminderDate.getTime()) ||
         day < 1 ||
         day > 31 ||
         month < 1 ||
-        month > 12 ||
-        year < 0
+        month > 12
       ) {
-        return message.reply("Invalid date format. Please use DD/MM/YY.");
+        return replyEmbed(message, {
+          title: "Invalid date",
+          description: "Please use `DD/MM/YY` or `DD/MM/YYYY`.",
+          type: "error",
+        });
       }
     } else {
       const now = new Date();
@@ -71,59 +91,24 @@ export = {
         now.getDate(),
         hours,
         minutes,
-        seconds
+        seconds,
       );
+      if (reminderDate.getTime() <= Date.now()) {
+        reminderDate.setDate(reminderDate.getDate() + 1);
+      }
     }
 
-    loggerBot(`Reminder set ${reminderDate}. Task: ${task}`);
+    ReminderRepo.create(message.author.id, task, reminderDate.getTime());
+    client.scheduler.reschedule();
+    loggerBot(`Reminder set for ${reminderDate.toISOString()} (${task})`);
 
-    const reminder = await Reminder.create({
-      date: reminderDate.getTime(),
-      task: task || "",
-      user: message.author.id,
-    });
-
-    setTimeout(async () => {
-      const user = await client.users.fetch(reminder.user);
-      loggerBot(`Sending reminder to ${user.username}`);
-      user.send({
-        embeds: [
-          {
-            thumbnail: {
-              url: animatedEmojiToUrl(config.media.emojis.announcement),
-            },
-            title: `${config.media.emojis.bell} Reminder Notification! ${config.media.emojis.bell}`,
-            description: `- Task: \n\`\`\`${
-              reminder.task
-            }**\`\`\`\n- Task is due <t:${Math.floor(
-              reminderDate.getTime() / 1000
-            )}:R>!`,
-            footer: {
-              text: user?.username || "",
-              icon_url: user?.displayAvatarURL(),
-            },
-            timestamp: new Date().toISOString(),
-            color: Colors.Yellow,
-          },
-        ],
-      });
-      await Reminder.deleteOne({ _id: reminder._id });
-    }, reminderDate.getTime() - Date.now());
-
-    await message.reply({
-      embeds: [
-        (await replyEmbed(message, {
-          title: "Reminder set",
-          description: `- Reminder set for ${new Date(
-            reminderDate
-          ).toLocaleString()} (<t:${Math.floor(
-            reminderDate.getTime() / 1000
-          )}:R>)\n- Task: ${task || "(No task provided)"}`,
-          type: "success",
-          footer: "user",
-          onlyEmbed: true,
-        })) as APIEmbed,
-      ],
+    await replyEmbed(message, {
+      title: "Reminder set",
+      description: `- Time: ${reminderDate.toLocaleString()} (<t:${Math.floor(reminderDate.getTime() / 1000)}:R>)\n- Task: ${task}`,
+      type: "success",
+      footer: "user",
     });
   },
-} as MessageCommand;
+};
+
+export default command;

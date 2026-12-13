@@ -1,232 +1,128 @@
-import chalk from "chalk";
-import {
-  ChatInputCommandInteraction,
-  ContextMenuCommandInteraction,
-  GuildTextBasedChannel,
-  Interaction,
-  MessageComponentInteraction,
-} from "discord.js";
-import { animatedEmojiToUrl, loggerBot, replyEmbed } from "../utils/Utils";
-import {
+import { Events, type Interaction } from "discord.js";
+import type {
   ContextMessageCommand,
   ContextUserCommand,
   CustomClient,
 } from "../utils/types";
-import { config } from "../config";
+import { ansi, loggerBot, replyEmbed } from "../utils/Utils";
 
-const handleInteractionError = async (
+async function handleInteractionError(
   interaction: Interaction,
-  error: any,
+  error: unknown,
   commandName: string,
-  type: string = "command"
-) => {
-  loggerBot(`Error executing ${type} ${commandName}: ${error}`, true);
+  type = "command",
+): Promise<void> {
+  loggerBot(`Error executing ${type} "${commandName}": ${error}`, true);
+  if (!interaction.isRepliable()) return;
 
-  if (interaction.isChatInputCommand()) {
-    const commandInteraction = interaction as ChatInputCommandInteraction;
-    if (commandInteraction.replied || commandInteraction.deferred) {
-      await replyEmbed(interaction, {
-        title: "Error",
-        description: `There was an error executing this ${type}!`,
-        type: "error",
-        followUp: true,
-      });
-    } else {
-      await replyEmbed(interaction, {
-        title: "Error",
-        description: `There was an error executing this ${type}!`,
-        type: "error",
-      });
-    }
-  } else if (interaction.isContextMenuCommand()) {
-    const commandInteraction = interaction as ContextMenuCommandInteraction;
-    if (commandInteraction.replied || commandInteraction.deferred) {
-      await replyEmbed(interaction, {
-        title: "Error",
-        description: `There was an error executing this ${type}!`,
-        type: "error",
-        followUp: true,
-      });
-    } else {
-      await replyEmbed(interaction, {
-        title: "Error",
-        description: `There was an error executing this ${type}!`,
-        type: "error",
-      });
-    }
-  } else if (interaction.isMessageComponent()) {
-    const messageComponentInteraction =
-      interaction as MessageComponentInteraction;
-    if (
-      messageComponentInteraction.replied ||
-      messageComponentInteraction.deferred
-    ) {
-      await replyEmbed(interaction, {
-        title: "Error",
-        description: `There was an error executing this ${type}!`,
-        type: "error",
-        followUp: true,
-      });
-    } else {
-      await replyEmbed(interaction, {
-        title: "Error",
-        description: `There was an error executing this ${type}!`,
-        type: "error",
-      });
-    }
-  } else {
-    await replyEmbed(interaction, {
-      title: "Error",
-      description: `There was an error executing this ${type}!`,
-      type: "error",
-    });
-  }
-};
+  await replyEmbed(interaction, {
+    title: "Error",
+    description: `There was an error executing this ${type}!`,
+    type: "error",
+    followUp: interaction.replied || interaction.deferred,
+    ephemeral: true,
+  }).catch(() => {});
+}
 
 export default (client: CustomClient): void => {
-  client.on("interactionCreate", async (interaction: Interaction) => {
-    // Slash Commands
+  client.on(Events.InteractionCreate, async (interaction: Interaction) => {
     if (interaction.isChatInputCommand()) {
       const command = client.slashCommands.get(interaction.commandName);
-
       if (!command) return;
 
       try {
         await command.execute(interaction, client);
       } catch (error) {
-        handleInteractionError(interaction, error, interaction.commandName);
-      }
-    }
-
-    // Autocomplete
-    else if (interaction.isAutocomplete()) {
-      const command = client.slashCommands.get(interaction.commandName);
-
-      if (!command) return;
-      if (!command.autocomplete) {
-        loggerBot(
-          `Autocomplete command not found: ${interaction.commandName}`,
-          true
-        );
-        return replyEmbed(interaction, {
-          title: "Error",
-          description: "Autocomplete command not found!",
-          type: "error",
-          onlySend: true,
-        });
-      }
-
-      try {
-        const start = process.hrtime.bigint();
-        await command.autocomplete(interaction, client);
-        const end = process.hrtime.bigint();
-        const timeNeeded = (end - start) / BigInt(1000000);
-        loggerBot(
-          chalk.whiteBright(
-            `Executed autocomplete command: ${chalk.yellowBright(
-              command.data.name
-            )} in ${timeNeeded}ms`
-          ),
-          false
-        );
-      } catch (error) {
-        handleInteractionError(
+        await handleInteractionError(
           interaction,
           error,
           interaction.commandName,
-          "autocomplete"
         );
       }
+      return;
     }
 
-    // Context Menu Commands
-    else if (interaction.isContextMenuCommand()) {
+    if (interaction.isAutocomplete()) {
+      const command = client.slashCommands.get(interaction.commandName);
+      if (!command?.autocomplete) return;
+
+      try {
+        const startNs = Bun.nanoseconds();
+        await command.autocomplete(interaction, client);
+        const ms = ((Bun.nanoseconds() - startNs) / 1_000_000).toFixed(1);
+        loggerBot(
+          `${ansi.white}Autocomplete ${ansi.yellow}${command.data.name}${ansi.white} (${ms}ms)${ansi.reset}`,
+        );
+      } catch (error) {
+        loggerBot(
+          `Autocomplete error (${interaction.commandName}): ${error}`,
+          true,
+        );
+      }
+      return;
+    }
+
+    if (interaction.isContextMenuCommand()) {
       try {
         if (interaction.isUserContextMenuCommand()) {
-          const command = client.contextCommands
-            .filter((cmd) => cmd.category === "user")
-            .find(
-              (cmd) => cmd.data.name === interaction.commandName
-            ) as ContextUserCommand;
-          if (!command)
-            return loggerBot(
-              `Context menu command not found: ${interaction.commandName}`,
-              true
-            );
-          command.execute(interaction, client);
+          const command = client.contextCommands.find(
+            (cmd) =>
+              cmd.category === "user" &&
+              cmd.data.name === interaction.commandName,
+          ) as ContextUserCommand | undefined;
+          if (!command) return;
+          await command.execute(interaction, client);
         } else if (interaction.isMessageContextMenuCommand()) {
-          const command = client.contextCommands
-            .filter((cmd) => cmd.category === "message")
-            .find(
-              (cmd) => cmd.data.name === interaction.commandName
-            ) as ContextMessageCommand;
-          if (!command)
-            return loggerBot(
-              `Context menu command not found: ${interaction.commandName}`,
-              true
-            );
-          command.execute(interaction, client);
+          const command = client.contextCommands.find(
+            (cmd) =>
+              cmd.category === "message" &&
+              cmd.data.name === interaction.commandName,
+          ) as ContextMessageCommand | undefined;
+          if (!command) return;
+          await command.execute(interaction, client);
         }
       } catch (error) {
-        loggerBot(`Error executing context menu command: ${error}`, true);
-        return (interaction.channel as GuildTextBasedChannel).send({
-          embeds: [
-            {
-              title: "Error",
-              description:
-                "There was an error executing this context menu command!",
-              color: 0xff0000,
-              thumbnail: {
-                url: animatedEmojiToUrl(config.media.emojis.alert),
-              },
-              timestamp: new Date().toISOString(),
-            },
-          ],
-        });
+        await handleInteractionError(
+          interaction,
+          error,
+          interaction.commandName,
+          "context menu command",
+        );
       }
+      return;
     }
 
-    // Button Interactions
-    else if (interaction.isButton()) {
-      const button = client.buttonComponents.get(
-        interaction.customId.includes(":")
-          ? interaction.customId.split(":")[0]
-          : interaction.customId
-      );
-
+    if (interaction.isButton()) {
+      const baseId = interaction.customId.split(":")[0];
+      const button = client.buttonComponents.get(baseId);
       if (!button) return;
+
       try {
         await button.execute(interaction, client);
       } catch (error) {
-        handleInteractionError(
+        await handleInteractionError(
           interaction,
           error,
           interaction.customId,
-          "button"
+          "button",
         );
       }
+      return;
     }
 
-    // Select Menu Interaction
-    else if (interaction.isStringSelectMenu()) {
-      const selectMenu = client.selectMenuComponents.get(
-        interaction.customId.includes(":")
-          ? interaction.customId.split(":")[0]
-          : interaction.customId
-      );
-      if (!selectMenu)
-        return loggerBot(
-          `Select menu not found: ${interaction.customId}`,
-          true
-        );
+    if (interaction.isStringSelectMenu()) {
+      const baseId = interaction.customId.split(":")[0];
+      const selectMenu = client.selectMenuComponents.get(baseId);
+      if (!selectMenu) return;
+
       try {
         await selectMenu.execute(interaction, client);
       } catch (error) {
-        handleInteractionError(
+        await handleInteractionError(
           interaction,
           error,
           interaction.customId,
-          "select menu"
+          "select menu",
         );
       }
     }

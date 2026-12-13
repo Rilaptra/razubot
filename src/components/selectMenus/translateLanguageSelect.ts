@@ -30,7 +30,7 @@ export const TRANSLATE_SELECT_ID_PREFIX = "translate_select:"; // Changed unders
  */
 export function createLanguageSelectMenu(
   interactionId: string,
-  originalLanguage: string // Parameter kept for potential future use (e.g., filtering)
+  originalLanguage: string, // Parameter kept for potential future use (e.g., filtering)
 ): ActionRowBuilder<StringSelectMenuBuilder> {
   // Use colon as separator
   const customId = `${TRANSLATE_SELECT_ID_PREFIX}${interactionId}`;
@@ -45,11 +45,11 @@ export function createLanguageSelectMenu(
         .map((lang) =>
           new StringSelectMenuOptionBuilder()
             .setLabel(lang.label)
-            .setValue(lang.value)
-        )
+            .setValue(lang.value),
+        ),
     );
 
   return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-    languageSelectMenu
+    languageSelectMenu,
   );
 }

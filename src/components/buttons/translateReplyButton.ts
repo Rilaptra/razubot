@@ -12,7 +12,7 @@ export const TRANSLATE_REPLY_BUTTON_ID_PREFIX = "tr_reply:"; // Changed undersco
 export function createReplyButton(
   interactionId: string,
   originalLanguage: string,
-  targetLanguage: string
+  targetLanguage: string,
 ): ActionRowBuilder<ButtonBuilder> {
   // Use colon as separator for consistency and easier parsing if needed elsewhere.
   const customId = `${TRANSLATE_REPLY_BUTTON_ID_PREFIX}${interactionId}:${originalLanguage}:${targetLanguage}`;
@@ -22,7 +22,7 @@ export function createReplyButton(
     .setLabel(
       `Reply in ${
         originalLanguage === "unknown" ? "Original" : originalLanguage
-      }`
+      }`,
     )
     .setStyle(ButtonStyle.Secondary)
     .setDisabled(originalLanguage === "unknown"); // Disable if original language wasn't detected
@@ -36,7 +36,7 @@ export function createReplyButton(
  * @returns An object containing the originalLanguage and targetLanguage, or null if parsing fails.
  */
 export function parseReplyButtonId(
-  customId: string
+  customId: string,
 ): { originalLanguage: string; targetLanguage: string } | null {
   const prefix = TRANSLATE_REPLY_BUTTON_ID_PREFIX;
   if (!customId.startsWith(prefix)) {
@@ -50,7 +50,7 @@ export function parseReplyButtonId(
   if (parts.length !== 3) {
     // Expecting exactly interactionId, originalLang, targetLang after the prefix
     console.error(
-      `[parseReplyButtonId] Invalid parts count: ${parts.length} for ID ${customId}`
+      `[parseReplyButtonId] Invalid parts count: ${parts.length} for ID ${customId}`,
     );
     return null;
   }

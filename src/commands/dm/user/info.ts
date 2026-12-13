@@ -1,19 +1,21 @@
 import { version as DiscordJSVersion } from "discord.js";
 import { config } from "../../../config";
-import { DMCommand } from "../../../utils/types";
+import type { DMCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
 
-export = {
+const command: DMCommand = {
   name: "info",
   description: "Shows information about the bot",
   usage: "info",
-  execute: async (message, args, client) => {
-    await client.guilds.fetch();
-    return await replyEmbed(message, {
+  execute: async (message, _args, client) => {
+    const rssMb = Math.round(process.memoryUsage.rss() / 1024 / 1024);
+    const guildNames =
+      client.guilds.cache.map((guild) => `- ${guild.name}`).join("\n") ||
+      "None";
+
+    return replyEmbed(message, {
       title: `${config.media.emojis.faq} ${client.user?.username} Information ${config.media.emojis.faq}`,
-      thumbnail: {
-        url: client.user?.displayAvatarURL() || "",
-      },
+      thumbnail: { url: client.user?.displayAvatarURL() || "" },
       fields: [
         {
           name: `${config.media.emojis.arrow_kanan} User ID`,
@@ -26,29 +28,23 @@ export = {
           inline: true,
         },
         {
-          name: `${config.media.emojis.arrow_kanan} Profile Link`,
-          value: `${client.user?.displayAvatarURL() || ""}`,
+          name: `${config.media.emojis.arrow_kanan} Memory`,
+          value: `\`${rssMb} MB RSS\``,
           inline: true,
         },
         {
-          name: `${config.media.emojis.arrow_kanan} Server Joined ${client.guilds.cache.size}`,
-          value: `\`- ${client.guilds.cache
-            .map((guild) => guild.name)
-            .join("\n- ")}\``,
-          inline: true,
+          name: `${config.media.emojis.arrow_kanan} Servers (${client.guilds.cache.size})`,
+          value: `\`\`\`\n${guildNames.slice(0, 900)}\n\`\`\``,
+          inline: false,
         },
         {
-          name: `${config.media.emojis.arrow_kanan} System`,
-          value: `\`Node.js v${process.version}\` | \`Discord.js v${DiscordJSVersion}\``,
+          name: `${config.media.emojis.arrow_kanan} Runtime`,
+          value: `\`Bun v${Bun.version}\` | \`Discord.js v${DiscordJSVersion}\``,
           inline: true,
         },
         {
           name: `${config.media.emojis.arrow_kanan} Uptime`,
-          value: `<t:${Math.floor(
-            typeof client.uptime === "number"
-              ? (Date.now() - client.uptime) / 1000
-              : 0
-          )}:R>`,
+          value: `<t:${Math.floor((Date.now() - (client.uptime ?? 0)) / 1000)}:R>`,
           inline: true,
         },
         {
@@ -64,4 +60,6 @@ export = {
       ],
     });
   },
-} as DMCommand;
+};
+
+export default command;

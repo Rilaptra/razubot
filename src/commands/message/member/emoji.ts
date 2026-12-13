@@ -1,16 +1,15 @@
 import {
   ActionRowBuilder,
-  APIEmbedField,
   ButtonBuilder,
   ButtonStyle,
-  Collection,
-  GuildEmoji,
-  InteractionCollector,
-  Message,
-  MessageComponentInteraction,
+  type APIEmbedField,
+  type Collection,
+  type GuildEmoji,
+  type Message,
+  type MessageComponentInteraction,
 } from "discord.js";
 import { config } from "../../../config";
-import { MessageCommand } from "../../../utils/types";
+import type { MessageCommand } from "../../../utils/types";
 import { replyEmbed } from "../../../utils/Utils";
 
 const chunkFields = (fields: APIEmbedField[], chunkSize: number) => {
@@ -23,7 +22,7 @@ const chunkFields = (fields: APIEmbedField[], chunkSize: number) => {
 
 const createEmojiFields = (
   emojis: Collection<string, GuildEmoji>,
-  animated: boolean
+  animated: boolean,
 ): APIEmbedField[] => {
   return emojis
     .filter((emoji) => emoji.animated === animated)
@@ -38,7 +37,7 @@ const createEmojiFields = (
 const sendEmojiList = async (
   message: Message<true>,
   emojiFields: APIEmbedField[],
-  titlePrefix: string
+  titlePrefix: string,
 ) => {
   if (emojiFields.length === 0) {
     return replyEmbed(message, {
@@ -73,21 +72,21 @@ const sendEmojiList = async (
       .setCustomId("next")
       .setStyle(ButtonStyle.Secondary)
       .setEmoji(config.media.emojis.arrow_kanan)
-      .setDisabled(currentPage === fieldChunks.length - 1)
+      .setDisabled(currentPage === fieldChunks.length - 1),
   );
 
   const embedMessage = await message.reply({
     embeds: [generateEmbed(currentPage)],
-    components: [row],
+    components: fieldChunks.length > 1 ? [row] : [],
   });
 
-  if (!embedMessage) return;
+  if (!embedMessage || fieldChunks.length <= 1) return;
 
   const collector = embedMessage.createMessageComponentCollector({
     filter: (i: MessageComponentInteraction) =>
-      i.customId === "prev" ||
-      (i.customId === "next" && i.user.id === message.author.id),
-    time: 60000,
+      (i.customId === "prev" || i.customId === "next") &&
+      i.user.id === message.author.id,
+    time: 60_000,
   });
 
   collector.on("collect", async (i) => {
@@ -114,7 +113,7 @@ const sendEmojiList = async (
 
 const displayEmojiDetails = async (
   message: Message<true>,
-  emoji: GuildEmoji
+  emoji: GuildEmoji,
 ) => {
   return replyEmbed(message, {
     title: `Emoji details`,
@@ -148,7 +147,7 @@ const displayEmojiDetails = async (
   });
 };
 
-export = {
+const command: MessageCommand = {
   name: "emoji",
   description: "Get information about emoji/s or to change its name",
   usage: "emoji [emoji/name/id] [new name](admin only)",
@@ -159,11 +158,11 @@ export = {
     if (args.length === 0) {
       const animatedEmojiFields = createEmojiFields(
         message.guild.emojis.cache,
-        true
+        true,
       );
       const staticEmojiFields = createEmojiFields(
         message.guild.emojis.cache,
-        false
+        false,
       );
 
       await sendEmojiList(message, staticEmojiFields, "Static");
@@ -218,4 +217,6 @@ export = {
       });
     }
   },
-} as MessageCommand;
+};
+
+export default command;

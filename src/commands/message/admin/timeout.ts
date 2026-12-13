@@ -1,127 +1,74 @@
+import { PermissionFlagsBits } from "discord.js";
+import type { MessageCommand } from "../../../utils/types";
 import {
-  GuildTextBasedChannel,
-  PermissionFlagsBits,
-  GuildMember,
-  Message,
-  Client,
-} from "discord.js";
-import { MessageCommand } from "../../../utils/types";
-import { replyEmbed } from "../../../utils/Utils";
+  loggerBot,
+  parseDurationMs,
+  replyEmbed,
+  resolveGuildMember,
+  sendAdminLog,
+} from "../../../utils/Utils";
 
-export = {
+const MAX_TIMEOUT_MS = 28 * 24 * 60 * 60 * 1000;
+
+const command: MessageCommand = {
   name: "timeout",
-  description: "Times out a user for a specified duration with a reason",
-  usage: "timeout <user> <duration> <reason>",
+  description: "Times out a user for a specified duration (e.g. 60s, 10m, 1h)",
+  usage: "timeout <user> <duration> [reason]",
   permissions: [PermissionFlagsBits.ModerateMembers],
-  execute: async (message: Message, args: string[], client: Client) => {
-    const user =
-      message.mentions.members?.first() ||
-      (args[0] ? message.guild?.members.cache.get(args[0]) : undefined);
-    const duration = args[1];
+  execute: async (message, args) => {
+    const user = await resolveGuildMember(message, args[0]);
+    const durationRaw = args[1];
     const reason = args.slice(2).join(" ") || "No reason provided.";
 
-    if (!message.guild) {
-      return message.reply({
-        embeds: [
-          {
-            title: "Error",
-            description: "This command can only be used in guild channels.",
-            color: 0xff0000, // Red
-          },
-        ],
+    if (!user || !durationRaw) {
+      return replyEmbed(message, {
+        title: "Error",
+        description: "Usage: `timeout <user> <duration> [reason]`",
+        type: "error",
       });
     }
 
-    if (!user) {
-      return message.reply({
-        embeds: [
-          {
-            title: "Error",
-            description: "Please mention a valid user to timeout.",
-            color: 0xff0000, // Red
-          },
-        ],
-      });
-    }
-
-    if (!duration) {
-      return message.reply({
-        embeds: [
-          {
-            title: "Error",
-            description: "Please specify a timeout duration.",
-            color: 0xff0000, // Red
-          },
-        ],
-      });
-    }
-
-    if (!reason) {
-      return message.reply({
-        embeds: [
-          {
-            title: "Error",
-            description: "Please specify a timeout reason.",
-            color: 0xff0000, // Red
-          },
-        ],
-      });
-    }
-
-    if (!message.member?.permissions.has(PermissionFlagsBits.ModerateMembers)) {
-      return message.reply({
-        embeds: [
-          {
-            title: "Error",
-            description: "You do not have permission to timeout members.",
-            color: 0xff0000, // Red
-          },
-        ],
+    const durationMs = parseDurationMs(durationRaw);
+    if (!durationMs || durationMs <= 0 || durationMs > MAX_TIMEOUT_MS) {
+      return replyEmbed(message, {
+        title: "Error",
+        description: "Invalid duration (e.g. `30s`, `10m`, `2h`, max 28d).",
+        type: "error",
       });
     }
 
     if (
-      !message.guild?.members.me?.permissions.has(
-        PermissionFlagsBits.ModerateMembers
+      !message.guild.members.me?.permissions.has(
+        PermissionFlagsBits.ModerateMembers,
       )
     ) {
-      return message.reply({
-        embeds: [
-          {
-            title: "Error",
-            description: "I do not have permission to timeout members.",
-            color: 0xff0000, // Red
-          },
-        ],
+      return replyEmbed(message, {
+        title: "Error",
+        description: "I do not have permission to timeout members.",
+        type: "error",
       });
     }
 
     try {
-      await user.timeout(parseInt(duration) * 1000, reason);
-
-      replyEmbed(message, {
+      await user.timeout(durationMs, reason);
+      await replyEmbed(message, {
         title: "Timeout Successful",
-        description: `${user.user.tag} has been timed out for ${duration}. Reason: ${reason}`,
+        description: `${user.user.username} has been timed out for ${durationRaw}. Reason: ${reason}`,
         type: "success",
       });
-
-      // Logging to designated channel
-      const adminLogChannel = message.guild.channels.cache.find(
-        (channel) => channel.name === "admin-logs"
-      ) as GuildTextBasedChannel;
-
-      if (adminLogChannel) {
-        adminLogChannel.send(
-          `${message.author.tag} timed out ${user.user.tag} for ${duration}. Reason: ${reason}`
-        );
-      }
+      await sendAdminLog(
+        message.guild,
+        `${message.author.username} timed out ${user.user.username} for ${durationRaw}. Reason: ${reason}`,
+      );
     } catch (error) {
-      console.error("Error timing out user:", error);
-      replyEmbed(message, {
+      loggerBot(`Error timing out user: ${error}`, true);
+      await replyEmbed(message, {
         title: "Error",
         description: "Failed to timeout user.",
         type: "error",
       });
     }
   },
-} as MessageCommand;
+};
+
+export default command;

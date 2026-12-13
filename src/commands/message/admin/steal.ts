@@ -1,41 +1,36 @@
-import { MessageCommand } from "../../../utils/types";
+import type { GuildEmoji, Message } from "discord.js";
+import { config } from "../../../config";
+import type { MessageCommand } from "../../../utils/types";
 import {
   animatedEmojiToUrl,
   extractEmojiData,
+  loggerBot,
   replyEmbed,
 } from "../../../utils/Utils";
-import axios from "axios";
-import { config } from "../../../config";
-import { Message } from "discord.js";
+
+const MAX_EMOJI_BYTES = 2 * 1024 * 1024;
+const MAX_BATCH = 10;
 
 const isDiscordEmoji = (arg: string) =>
   arg.startsWith("<a:") || arg.startsWith("<:");
 const isImageUrl = (arg: string) =>
   arg.startsWith("http://") || arg.startsWith("https://");
 
-/**
- * Sanitizes an emoji name by removing any file extension, replacing any non-alphanumeric characters with underscores, and truncating to 32 characters.
- * @param {string} name - The emoji name to sanitize.
- * @returns {string} The sanitized emoji name.
- */
 const sanitizeEmojiName = (name: string) => {
   let emojiName = name.split(".")[0] || "emoji";
   emojiName = emojiName.replace(/[^a-zA-Z0-9_]/g, "_");
-  return emojiName.slice(0, 32);
+  return emojiName.slice(0, 32) || "emoji";
 };
 
-const fetchEmojiBuffer = async (url: string) => {
+const fetchEmojiBuffer = async (url: string): Promise<Buffer | null> => {
   try {
-    const response = await axios.get(url, { responseType: "arraybuffer" });
-    if (response.status !== 200) {
-      console.error(
-        `Emoji fetch failed: ${response.status} ${response.statusText} for ${url}`
-      );
-      return null;
-    }
-    return Buffer.from(response.data, "binary");
+    const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) return null;
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength > MAX_EMOJI_BYTES) return null;
+    return Buffer.from(bytes);
   } catch (error) {
-    console.error(`Emoji fetch error for ${url}:`, error);
+    loggerBot(`Emoji fetch error for ${url}: ${error}`, true);
     return null;
   }
 };
@@ -43,7 +38,7 @@ const fetchEmojiBuffer = async (url: string) => {
 const createEmoji = async (
   message: Message<true>,
   name: string,
-  attachment: Buffer
+  attachment: Buffer,
 ) => {
   try {
     return await message.guild?.emojis.create({ name, attachment });
@@ -90,11 +85,11 @@ const stealUrlEmoji = async (message: Message<true>, url: string) => {
   return null;
 };
 
-export = {
+const command: MessageCommand = {
   name: "steal",
   description: "Steal emoji from another server or using a direct image link",
-  usage: "steal <emoji | image link | attachment> [new emoji name]...",
-  async execute(message, args, client) {
+  usage: "steal <emoji | image link | attachment> ...",
+  async execute(message, args) {
     if (args.length === 0 && message.attachments.size === 0) {
       return replyEmbed(message, {
         title: "Please provide an emoji, image link, or attachment to steal",
@@ -103,10 +98,10 @@ export = {
       });
     }
 
-    const createdEmojis: any[] = [];
+    const createdEmojis: GuildEmoji[] = [];
     const failedEmojis: string[] = [];
     const loadingEmojiUrl = animatedEmojiToUrl(
-      config.media.emojis.discord_loading
+      config.media.emojis.discord_loading,
     );
 
     const reply = (await replyEmbed(message, {
@@ -115,11 +110,10 @@ export = {
     })) as Message<true>;
 
     const itemsToSteal: string[] = [...args];
-    message.attachments.forEach((attachment) => {
-      if (attachment.url) {
-        itemsToSteal.push(attachment.url);
-      }
-    });
+    for (const attachment of message.attachments.values()) {
+      if (attachment.url) itemsToSteal.push(attachment.url);
+    }
+    itemsToSteal.splice(MAX_BATCH);
     for (let i = 0; i < itemsToSteal.length; i++) {
       const item = itemsToSteal[i];
       await replyEmbed(reply, {
@@ -168,7 +162,7 @@ export = {
               const urlObject = new URL(emoji);
               const pathname = urlObject.pathname;
               const filename = pathname.substring(
-                pathname.lastIndexOf("/") + 1
+                pathname.lastIndexOf("/") + 1,
               );
               emojiName = sanitizeEmojiName(filename);
             } catch (error) {
@@ -189,4 +183,6 @@ export = {
       });
     }
   },
-} as MessageCommand;
+};
+
+export default command;

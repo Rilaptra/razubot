@@ -1,10 +1,18 @@
-import { DMCommand } from "../../../utils/types";
+import type { Message } from "discord.js";
+import type { DMCommand } from "../../../utils/types";
+import helpCommand from "../../message/member/help";
 
-export = {
+const command: DMCommand = {
   name: "help",
   description: "Shows all available commands",
   usage: "help [command] (optional)",
   execute: async (message, args, client) => {
-    require("./../../message/member/help").execute(message, args, client);
+    await helpCommand.execute(
+      message as unknown as Message<true>,
+      args,
+      client,
+    );
   },
-} as DMCommand;
+};
+
+export default command;

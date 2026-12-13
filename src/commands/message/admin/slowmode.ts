@@ -1,78 +1,53 @@
-import { ChannelType, GuildTextBasedChannel, Message, Client, PermissionFlagsBits } from "discord.js";
-import { MessageCommand } from "../../../utils/types";
-import { replyEmbed } from "../../../utils/Utils";
+import { ChannelType, PermissionFlagsBits } from "discord.js";
+import type { MessageCommand } from "../../../utils/types";
+import { loggerBot, replyEmbed, sendAdminLog } from "../../../utils/Utils";
 
-export = {
+const command: MessageCommand = {
   name: "slowmode",
   description: "Sets slow mode for a channel with a specified duration",
-  usage: "slowmode <duration>",
+  usage: "slowmode <duration_seconds>",
   permissions: [PermissionFlagsBits.ManageChannels],
-  execute: async (message: Message, args: string[], client: Client) => {
-    const duration = parseInt(args[0]);
-    const channel = message.channel as GuildTextBasedChannel;
+  execute: async (message, args) => {
+    const duration = Number.parseInt(args[0] ?? "", 10);
+    const channel = message.channel;
 
-    if (!message.guild) {
-      return message.reply({
-        embeds: [
-          {
-            title: "Error",
-            description: "This command can only be used in guild channels.",
-            color: 0xff0000, // Red
-          },
-        ],
-      });
-    }
-
-    if (isNaN(duration) || duration < 0) {
-      return message.reply({
-        embeds: [
-          {
-            title: "Error",
-            description: "Please enter a valid duration in seconds.",
-            color: 0xff0000, // Red
-          },
-        ],
+    if (Number.isNaN(duration) || duration < 0 || duration > 21_600) {
+      return replyEmbed(message, {
+        title: "Error",
+        description:
+          "Please enter a valid duration between 0 and 21600 seconds.",
+        type: "error",
       });
     }
 
     if (channel.type !== ChannelType.GuildText) {
-      return message.reply({
-        embeds: [
-          {
-            title: "Error",
-            description: "This command can only be used in text channels.",
-            color: 0xff0000, // Red
-          },
-        ],
+      return replyEmbed(message, {
+        title: "Error",
+        description: "This command can only be used in text channels.",
+        type: "error",
       });
     }
 
     try {
       await channel.setRateLimitPerUser(duration);
-
-      replyEmbed(message, {
+      await replyEmbed(message, {
         title: "Slow Mode Updated",
         description: `Slow mode has been set to ${duration} seconds.`,
         type: "success",
       });
-
-      // Logging to designated channel
-      const adminLogChannel = message.guild.channels.cache.find(
-        (channel) => channel.name === "admin-logs"
-      ) as GuildTextBasedChannel;
-
-      if (adminLogChannel) {
-        adminLogChannel.send(
-          `${message.author.tag} set slow mode to ${duration} seconds.`
-        );
-      }
+      await sendAdminLog(
+        message.guild,
+        `${message.author.username} set slow mode to ${duration} seconds in #${channel.name}.`,
+      );
     } catch (error) {
-      console.error("Error setting slow mode:", error);
-      replyEmbed(message, {
+      loggerBot(`Error setting slow mode: ${error}`, true);
+      await replyEmbed(message, {
         title: "Error",
         description: "Failed to set slow mode.",
         type: "error",
       });
     }
   },
-} as MessageCommand;
+};
+
+export default command;

@@ -1,48 +1,29 @@
 import {
-  Message,
-  ActionRowBuilder,
-  StringSelectMenuBuilder,
-  EmbedBuilder,
-  CacheType,
   ComponentType,
-  StringSelectMenuInteraction,
-  ButtonInteraction,
-  ModalSubmitInteraction,
-  APIEmbed,
-  ButtonStyle,
-  ButtonBuilder, // Added for button creation
+  EmbedBuilder,
+  type APIEmbed,
+  type CacheType,
+  type Message,
+  type StringSelectMenuInteraction,
 } from "discord.js";
-import { MessageCommand, CustomClient } from "../../../utils/types";
-import { GoogleGenerativeAI, Part } from "@google/generative-ai";
-import {
-  GeminiAI,
-  loggerBot,
-  replyEmbed,
-  getMedia,
-} from "../../../utils/Utils";
 import {
   createLanguageSelectMenu,
   TRANSLATE_SELECT_ID_PREFIX,
 } from "../../../components/selectMenus/translateLanguageSelect";
 import {
-  createReplyButton,
-  parseReplyButtonId,
-  TRANSLATE_REPLY_BUTTON_ID_PREFIX,
-} from "../../../components/buttons/translateReplyButton";
-import {
-  createReplyModal,
-  parseReplyModalId,
-  TRANSLATE_MODAL_ID_PREFIX,
-  TRANSLATE_MODAL_TEXT_INPUT_ID,
-} from "../../../components/modals/translateReplyModal";
-import { config } from "../../../config";
+  detectLanguage,
+  GeminiAI,
+  translateText,
+} from "../../../services/gemini";
+import type { MessageCommand } from "../../../utils/types";
+import { loggerBot, replyEmbed } from "../../../utils/Utils";
 
-export = {
+const command: MessageCommand = {
   name: "translate",
   description: "Translates text using Gemini AI",
   usage:
     "translate <text to translate> | OR reply to a message with `translate`",
-  execute: async (message, args, client) => {
+  execute: async (message, args) => {
     // 1. Determine Text to Translate
     let textToTranslate: string | null = null;
     let sourceMessage = message; // Default to the command message
@@ -52,7 +33,7 @@ export = {
     } else if (message.reference && message.reference.messageId) {
       try {
         const referencedMessage = await message.channel.messages.fetch(
-          message.reference.messageId
+          message.reference.messageId,
         );
         sourceMessage = referencedMessage; // Use referenced message for content and embeds
         textToTranslate =
@@ -80,8 +61,7 @@ export = {
       return;
     }
 
-    // 2. Validate API Key
-    if (!process.env.GEMINI_API_KEY) {
+    if (!Bun.env.GEMINI_API_KEY) {
       loggerBot("Configuration error: GEMINI_API_KEY is not set.", true);
       await replyEmbed(message, {
         title: "Configuration Error",
@@ -91,45 +71,7 @@ export = {
       return;
     }
 
-    const genai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-    let originalLanguage = "unknown";
-    const textToDetect = textToTranslate.substring(0, 300); // Use limited text for detection
-
-    // 3. Detect Language (Optional but recommended)
-    try {
-      loggerBot(
-        `Attempting language detection for: "${textToDetect.substring(0, 50)}"`
-      );
-      const detectionModel = genai.getGenerativeModel({
-        model: GeminiAI.model.flash,
-        systemInstruction:
-          "Detect the language of the following text. Respond ONLY with the name of the language in English (e.g., 'English', 'Japanese', 'Indonesian'). If unsure or multiple languages, respond with 'unknown'.",
-      });
-      const detectionResult = await detectionModel.generateContent(
-        textToDetect
-      );
-      const detectedLangText =
-        detectionResult.response.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-
-      if (
-        detectedLangText &&
-        detectedLangText.toLowerCase() !== "unknown" &&
-        !detectedLangText.includes(" ") // Basic check for single language name
-      ) {
-        originalLanguage = detectedLangText.split(" ")[0]; // Take first word if multiple are returned accidentally
-        loggerBot(`Detected language: ${originalLanguage}`);
-      } else {
-        loggerBot(
-          `Language detection failed or returned 'unknown'. Response: "${detectedLangText}"`,
-          true
-        );
-        originalLanguage = "unknown";
-      }
-    } catch (error) {
-      loggerBot("Error during language detection API call:", true);
-      console.error(error);
-      originalLanguage = "unknown"; // Proceed with unknown
-    }
+    const originalLanguage = await detectLanguage(textToTranslate);
 
     // 4. Create Select Menu
     // Use message.id to ensure component uniqueness for this specific command invocation
@@ -163,7 +105,7 @@ export = {
       } catch (sendError) {
         loggerBot(
           "Failed to send language select menu in channel either",
-          true
+          true,
         );
         console.error(sendError);
         return; // Cannot proceed
@@ -188,7 +130,7 @@ export = {
     } catch (error) {
       loggerBot(
         `Translation language selection timed out for ${message.author.tag}.`,
-        false
+        false,
       );
       try {
         await selectMessage.edit({
@@ -218,7 +160,7 @@ export = {
     } catch (updateError) {
       loggerBot(
         "Failed to update select interaction. Editing message instead.",
-        true
+        true,
       );
       try {
         await selectMessage.edit({
@@ -235,69 +177,30 @@ export = {
       }
     }
 
-    // 7. Perform Translation
-    const translationModel = genai.getGenerativeModel({
-      model: GeminiAI.model.flash, // Use flash for speed, consider pro for complex text
-      systemInstruction: `You are an expert translator. Translate the following text to ${targetLanguage}. Respond ONLY with the translated text, maintaining the original structure or format if possible. Do not add any extra explanations, introductions, or formatting unless it was part of the original text. If the input is empty or just whitespace, respond with an empty string.`,
-    });
-
     const translated = {
       content: "",
       embeds: [] as { original: APIEmbed; translatedDesc: string | null }[],
     };
     let translationErrorOccurred = false;
-    const translationPlaceholder = `[Translation Error: Failed to translate to ${targetLanguage}`;
+    const translationPlaceholder = `[Translation Error: Failed to translate to ${targetLanguage}]`;
 
-    // Translate original content (if exists)
-    const originalContent = sourceMessage.content;
+    const originalContent =
+      args.length > 0 ? textToTranslate : sourceMessage.content;
     if (originalContent && originalContent.trim().length > 0) {
-      try {
-        loggerBot(`Translating content to ${targetLanguage}...`);
-        const contentResult = await translationModel.generateContent(
-          originalContent
-        );
-        const text =
-          contentResult.response.candidates?.[0]?.content?.parts?.[0]?.text;
-        translated.content = text?.trim() ?? translationPlaceholder;
-        if (!text) translationErrorOccurred = true;
-      } catch (error) {
-        loggerBot("Error translating content:", true);
-        console.error(error);
-        translated.content = translationPlaceholder;
-        translationErrorOccurred = true;
-      }
+      const text = await translateText(originalContent, targetLanguage);
+      translated.content = text?.trim() ?? translationPlaceholder;
+      if (!text) translationErrorOccurred = true;
     }
 
-    // Translate Embed Descriptions (if exists)
-    const originalEmbeds = sourceMessage.embeds;
-    if (originalEmbeds.length > 0) {
-      loggerBot(
-        `Translating ${originalEmbeds.length} embed(s) to ${targetLanguage}...`
-      );
-      for (const [index, embed] of originalEmbeds.entries()) {
-        let translatedDesc: string | null = null;
-        if (embed.description && embed.description.trim().length > 0) {
-          try {
-            loggerBot(`Translating embed ${index + 1} description...`);
-            const embedResult = await translationModel.generateContent(
-              embed.description
-            );
-            const text =
-              embedResult.response.candidates?.[0]?.content?.parts?.[0]?.text;
-            translatedDesc = text?.trim() ?? translationPlaceholder;
-            if (!text) translationErrorOccurred = true;
-          } catch (error) {
-            loggerBot(
-              `Error translating embed ${index + 1} description:`,
-              true
-            );
-            console.error(error);
-            translatedDesc = translationPlaceholder;
-            translationErrorOccurred = true;
-          }
-        }
-        translated.embeds.push({ original: embed.toJSON(), translatedDesc });
+    const originalEmbeds = args.length > 0 ? [] : sourceMessage.embeds;
+    for (const embed of originalEmbeds) {
+      let translatedDesc: string | null = null;
+      if (embed.description && embed.description.trim().length > 0) {
+        const text = await translateText(embed.description, targetLanguage);
+        translatedDesc = text?.trim() ?? translationPlaceholder;
+        if (!text) translationErrorOccurred = true;
       }
+      translated.embeds.push({ original: embed.toJSON(), translatedDesc });
     }
 
     // 8. Format Final Embeds
@@ -342,7 +245,7 @@ export = {
           finalEmbeds.every(
             (e) =>
               !e.data.description ||
-              e.data.description === translationPlaceholder
+              e.data.description === translationPlaceholder,
           ));
 
       if (isEmptyResult && !translationErrorOccurred) {
@@ -360,7 +263,7 @@ export = {
         });
       }
       loggerBot(
-        `Translation to ${targetLanguage} completed for ${message.author.tag}.`
+        `Translation to ${targetLanguage} completed for ${message.author.tag}.`,
       );
     } catch (error) {
       loggerBot("Failed to edit message with final translation result", true);
@@ -387,12 +290,7 @@ export = {
         });
       }
     }
-
-    // Note: The handling of the button press (`TRANSLATE_REPLY_BUTTON_ID_PREFIX`)
-    // and modal submission (`TRANSLATE_MODAL_ID_PREFIX`) should be done
-    // in the main interactionCreate event listener of the bot (client.on('interactionCreate', ...)).
-    // That listener will parse the customId using the imported parse functions
-    // (parseReplyButtonId, parseReplyModalId) and execute the appropriate logic
-    // (e.g., showing the modal, processing the modal submission).
   },
-} as MessageCommand;
+};
+
+export default command;

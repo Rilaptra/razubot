@@ -1,13 +1,11 @@
-import {
+import type {
   AutocompleteInteraction,
-  ButtonBuilder,
   ButtonInteraction,
   CacheType,
   ChatInputCommandInteraction,
   Client,
   Collection,
   ContextMenuCommandBuilder,
-  Interaction,
   Message,
   MessageContextMenuCommandInteraction,
   PermissionResolvable,
@@ -15,13 +13,17 @@ import {
   StringSelectMenuInteraction,
   UserContextMenuCommandInteraction,
 } from "discord.js";
+import type { DaemonScheduler } from "../services/scheduler";
 
 export interface CommandOptions {
   name: string;
   description: string;
   usage: string;
+  example?: string;
   category?: "admin" | "member";
+  isAdmin?: boolean;
   requiredPermissions?: PermissionResolvable;
+  permissions?: PermissionResolvable[];
 }
 
 export interface CustomClient extends Client {
@@ -30,15 +32,19 @@ export interface CustomClient extends Client {
   commands: Collection<string, MessageCommand>;
   triggers: Collection<string, TriggerCommand>;
   dmCommands: Collection<string, DMCommand>;
-  timer: Collection<string, UserTimerData>;
   buttonComponents: Collection<string, ButtonComponent>;
   selectMenuComponents: Collection<string, SelectMenuComponent>;
+  scheduler: DaemonScheduler;
+  apiServer?: Bun.Server<undefined>;
+  statsInterval?: ReturnType<typeof setInterval>;
+  stopRpc?: () => void;
 }
 
 export interface TimerData {
   name: string;
   cycle: number[];
 }
+
 export interface UserTimerData extends TimerData {
   currentCycle: number;
   seconds: number[];
@@ -49,16 +55,16 @@ export type MessageCommand = CommandOptions & {
   execute: (
     message: Message<true>,
     args: string[],
-    client: CustomClient
-  ) => Promise<void | any>;
+    client: CustomClient,
+  ) => Promise<unknown>;
 };
 
 export interface DMCommand extends CommandOptions {
   execute: (
     message: Message<false>,
     args: string[],
-    client: CustomClient
-  ) => Promise<void | any>;
+    client: CustomClient,
+  ) => Promise<unknown>;
 }
 
 export interface TriggerCommand {
@@ -66,21 +72,22 @@ export interface TriggerCommand {
   execute: (
     message: Message,
     args: string[],
-    client: CustomClient
-  ) => Promise<void | any>;
+    client: CustomClient,
+  ) => Promise<unknown>;
 }
 
 export interface SlashCommand {
-  data: SlashCommandBuilder;
+  data: Pick<SlashCommandBuilder, "name" | "description" | "toJSON">;
   autocomplete?: (
     interaction: AutocompleteInteraction,
-    client: CustomClient
-  ) => Promise<void>;
+    client: CustomClient,
+  ) => Promise<unknown>;
   execute: (
     interaction: ChatInputCommandInteraction,
-    client: CustomClient
-  ) => Promise<void>;
+    client: CustomClient,
+  ) => Promise<unknown>;
   category?: "admin" | "member";
+  isAdmin?: boolean;
 }
 
 export interface ContextCommand {
@@ -88,32 +95,33 @@ export interface ContextCommand {
   category?: "message" | "user";
   isAdmin?: boolean;
 }
+
 export interface ContextMessageCommand extends ContextCommand {
   execute: (
     interaction: MessageContextMenuCommandInteraction,
-    client: CustomClient
-  ) => Promise<void>;
+    client: CustomClient,
+  ) => Promise<unknown>;
 }
 
 export interface ContextUserCommand extends ContextCommand {
   execute: (
-    Interaction: UserContextMenuCommandInteraction<CacheType>,
-    client: CustomClient
-  ) => Promise<void>;
+    interaction: UserContextMenuCommandInteraction<CacheType>,
+    client: CustomClient,
+  ) => Promise<unknown>;
 }
 
 export interface ButtonComponent {
   customId: string;
   execute: (
     interaction: ButtonInteraction,
-    client: CustomClient
-  ) => Promise<void>;
+    client: CustomClient,
+  ) => Promise<unknown>;
 }
 
 export interface SelectMenuComponent {
   customId: string;
   execute: (
     interaction: StringSelectMenuInteraction,
-    client: CustomClient
-  ) => Promise<void>;
+    client: CustomClient,
+  ) => Promise<unknown>;
 }

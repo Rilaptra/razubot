@@ -11,7 +11,7 @@ import { MessageCommand } from "../../../utils/types";
 import { config } from "../../../config";
 import { loggerBot, replyEmbed } from "../../../utils/Utils";
 
-export = {
+const command: MessageCommand = {
   name: "help",
   description: "Shows all available commands with pagination",
   usage: "help [command/category](optional)",
@@ -19,7 +19,10 @@ export = {
   execute: async (message: Message, args, client) => {
     if (!message.channel.isTextBased()) return;
     if (!message.channel.isSendable())
-      return loggerBot(`Cannot send message in ${message.channel.name}`, true);
+      return loggerBot(
+        `Cannot send message in channel ${message.channel.id}`,
+        true,
+      );
     const commandsArray = Array.from(client.commands.values());
     const categories = [
       ...new Set(commandsArray.map((cmd) => cmd.category || "uncategorized")),
@@ -28,7 +31,7 @@ export = {
       category: string,
       cmds: MessageCommand[],
       page: number,
-      totalPages: number
+      totalPages: number,
     ) => {
       const fields: APIEmbedField[] = [];
       fields.push({
@@ -42,7 +45,7 @@ export = {
           name: `${config.media.emojis.arrow_kanan} \`${config.prefix}${command.name}\``,
           value: `- ***${command.description}***\n - Usage: \`${config.prefix}${command.usage}\``,
           inline: true,
-        }))
+        })),
       );
 
       return new EmbedBuilder()
@@ -51,7 +54,7 @@ export = {
             config.media.emojis.faq
           } **Command List - ${category.toUpperCase()}** ${
             config.media.emojis.faq
-          }`
+          }`,
         )
         .addFields(fields)
         .setColor(Colors.Green)
@@ -123,10 +126,10 @@ export = {
         for (let i = 0; i < totalPages; i++) {
           const cmdsForPage = categoryCommands.slice(
             i * commandsPerPage,
-            (i + 1) * commandsPerPage
+            (i + 1) * commandsPerPage,
           );
           commandPages.push(
-            generateCategoryEmbed(category, cmdsForPage, i + 1, totalPages)
+            generateCategoryEmbed(category, cmdsForPage, i + 1, totalPages),
           );
         }
 
@@ -145,7 +148,7 @@ export = {
 
         const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
           prevButton,
-          nextButton
+          nextButton,
         );
 
         const helpMessage = await message.channel.send({
@@ -171,7 +174,7 @@ export = {
             }
             prevButton.setDisabled(currentPageIndex === 0);
             nextButton.setDisabled(
-              currentPageIndex === commandPages.length - 1
+              currentPageIndex === commandPages.length - 1,
             );
             row.setComponents(prevButton, nextButton);
 
@@ -189,7 +192,7 @@ export = {
               helpMessage.edit({ components: [row] }).catch((error) => {
                 loggerBot(
                   `Error editing help message on collector end: ${error}`,
-                  true
+                  true,
                 );
               });
             }
@@ -206,27 +209,30 @@ export = {
     }
 
     const categoryPages: { [category: string]: EmbedBuilder[] } =
-      categories.reduce((pages, category) => {
-        const cmds = commandsArray
-          .filter((cmd) => cmd.category === category)
-          .sort((a, b) => a.name.localeCompare(b.name));
-        if (cmds.length > 0) {
-          const commandEmbedPages: EmbedBuilder[] = [];
-          const commandsPerPage = 5;
-          const totalPages = Math.ceil(cmds.length / commandsPerPage);
-          for (let i = 0; i < totalPages; i++) {
-            const cmdsForPage = cmds.slice(
-              i * commandsPerPage,
-              (i + 1) * commandsPerPage
-            );
-            commandEmbedPages.push(
-              generateCategoryEmbed(category, cmdsForPage, i + 1, totalPages)
-            );
+      categories.reduce(
+        (pages, category) => {
+          const cmds = commandsArray
+            .filter((cmd) => cmd.category === category)
+            .sort((a, b) => a.name.localeCompare(b.name));
+          if (cmds.length > 0) {
+            const commandEmbedPages: EmbedBuilder[] = [];
+            const commandsPerPage = 5;
+            const totalPages = Math.ceil(cmds.length / commandsPerPage);
+            for (let i = 0; i < totalPages; i++) {
+              const cmdsForPage = cmds.slice(
+                i * commandsPerPage,
+                (i + 1) * commandsPerPage,
+              );
+              commandEmbedPages.push(
+                generateCategoryEmbed(category, cmdsForPage, i + 1, totalPages),
+              );
+            }
+            pages[category] = commandEmbedPages;
           }
-          pages[category] = commandEmbedPages;
-        }
-        return pages;
-      }, {} as { [category: string]: EmbedBuilder[] });
+          return pages;
+        },
+        {} as { [category: string]: EmbedBuilder[] },
+      );
 
     if (Object.keys(categoryPages).length === 0) {
       return replyEmbed(message, {
@@ -254,13 +260,13 @@ export = {
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(
         currentPageIndex === currentPages.length - 1 &&
-          currentCategoryIndex === categoryKeys.length - 1
+          currentCategoryIndex === categoryKeys.length - 1,
       )
       .setEmoji(config.media.emojis.arrow_kanan);
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       prevButton,
-      nextButton
+      nextButton,
     );
 
     let helpMessage: Message;
@@ -306,11 +312,11 @@ export = {
         currentPage = currentPages[currentPageIndex];
 
         prevButton.setDisabled(
-          currentPageIndex === 0 && currentCategoryIndex === 0
+          currentPageIndex === 0 && currentCategoryIndex === 0,
         );
         nextButton.setDisabled(
           currentPageIndex === currentPages.length - 1 &&
-            currentCategoryIndex === categoryKeys.length - 1
+            currentCategoryIndex === categoryKeys.length - 1,
         );
         row.setComponents(prevButton, nextButton);
 
@@ -328,11 +334,13 @@ export = {
           helpMessage.edit({ components: [row] }).catch((error) => {
             loggerBot(
               `Error editing help message on collector end: ${error}`,
-              true
+              true,
             );
           });
         }
       });
     }
   },
-} as MessageCommand;
+};
+
+export default command;

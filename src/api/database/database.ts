@@ -1,59 +1,48 @@
-import { Router } from "express";
-import Imagen from "../../database/models/Imagen";
+import { ImagenRepo } from "../../database/db";
+import { CORS_HEADERS, jsonResponse } from "../../functions/startApiServer";
+import { loggerBot } from "../../utils/Utils";
 
-const router = Router();
-router.get("/:method/:id", async (req, res) => {
-  const { method, id } = req.params;
-  // extract query
-  const query = req.query;
+export function handleDatabaseGet(
+  method: string,
+  id: string,
+  req: Request,
+): Response {
+  const url = new URL(req.url);
 
-  switch (method) {
-    case "imagen":
-      if (!id) {
-        res.status(400).send({ message: "Missing id", code: "BAD_REQUEST" });
-        return;
-      }
-
-      try {
-        const image = await Imagen.findById(id);
-        if (!image) {
-          res
-            .status(404)
-            .send({ message: "Image not found", code: "NOT_FOUND" });
-          return;
-        }
-        if (query.fullData) {
-          res.json(image.toJSON());
-          return;
-        }
-        // Set content type to image/png
-        res.setHeader("Content-Type", "image/png");
-
-        // Set cache control headers for better performance.  Consider adjusting max-age based on your needs.
-        res.setHeader("Cache-Control", "public, max-age=31536000"); // 1 year
-
-        // Send the image data to the client.
-        res.send(image.imageUrl);
-      } catch (error) {
-        res.status(500).send({
-          message: "Internal server error",
-          code: "INTERNAL_SERVER_ERROR",
-        });
-        console.log(error);
-      }
-      break;
-
-    default:
-      res.json({ method, id });
-      break;
+  if (method !== "imagen") {
+    return jsonResponse({ method, id });
   }
-});
 
-router.get("/", async (req, res) => {
-  // send error missing method or id
-  res
-    .status(400)
-    .send({ message: "Missing method or id", code: "BAD_REQUEST" });
-});
+  if (!id) {
+    return jsonResponse({ message: "Missing id", code: "BAD_REQUEST" }, 400);
+  }
 
-export default router;
+  try {
+    const image = ImagenRepo.findById(id);
+    if (!image) {
+      return jsonResponse(
+        { message: "Image not found", code: "NOT_FOUND" },
+        404,
+      );
+    }
+
+    if (url.searchParams.has("fullData")) {
+      return jsonResponse(image);
+    }
+
+    return new Response(image.image_url, {
+      status: 200,
+      headers: {
+        ...CORS_HEADERS,
+        "Content-Type": "image/png",
+        "Cache-Control": "public, max-age=31536000",
+      },
+    });
+  } catch (error) {
+    loggerBot(`Database API error: ${error}`, true);
+    return jsonResponse(
+      { message: "Internal server error", code: "INTERNAL_SERVER_ERROR" },
+      500,
+    );
+  }
+}

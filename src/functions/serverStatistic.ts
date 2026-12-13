@@ -1,141 +1,114 @@
-import { Guild } from "discord.js";
+import type { Guild } from "discord.js";
+import { cpus, freemem, totalmem, uptime } from "node:os";
+import { config } from "../config";
+import { loggerBot } from "../utils/Utils";
 
-export function serverStatistic(guild: Guild) {
-  const channelId = {
-    buyer: "1218912064320573481",
-    visitor: "1127785546027122760",
-    member: "1127781550143053884",
-    bot: "1127782018021867591",
-    rdp: "1128511482720702504",
-    date: "1315590533426712596",
-    uptime: "1345284581481381918",
-  };
-
-  const template = {
-    buyer: "✨ • ⟩ Buyer: %d",
-    visitor: "👀 • ⟩ Visitor: %d",
-    member: "👤 • ⟩ Member: %d",
-    bot: "🤖 • ⟩ Bot: %d",
-    rdp: "CPU: %d% | RAM: %d / 13.9 GB",
-    uptime: "⏱ • ⟩ Uptime: %d:%d:%d",
-  };
-
-  const role = {
-    buyer: "1202523972957380618",
-    visitor: "1110518344085426248",
-  };
-
-  const data = {
-    buyer: guild.members.cache.filter((m) => m.roles.cache.has(role.buyer))
-      .size,
-    visitor: guild.members.cache.filter((m) => m.roles.cache.has(role.visitor))
-      .size,
-    member: guild.memberCount,
-    bot: guild.members.cache.filter((m) => m.user.bot).size,
-    date: `⟨ ${new Date().toLocaleTimeString("en-US", {
-      hour12: false,
-      hour: "2-digit",
-      minute: "2-digit",
-    })} ⟩ • [ ${new Date().toLocaleDateString("en-GB")} ]`,
-    rdp: getRDPInfo(),
-  };
-
-  getChannel(guild, channelId.buyer)?.setName(
-    template.buyer.replace("%d", data.buyer.toString())
-  );
-  getChannel(guild, channelId.visitor)?.setName(
-    template.visitor.replace("%d", data.visitor.toString())
-  );
-  getChannel(guild, channelId.member)?.setName(
-    template.member.replace("%d", data.member.toString())
-  );
-  getChannel(guild, channelId.bot)?.setName(
-    template.bot.replace("%d", data.bot.toString())
-  );
-  getChannel(guild, channelId.rdp)?.setName(
-    template.rdp
-      .replace("%d", data.rdp.cpu.toFixed(0).toString())
-      .replace("%d", (data.rdp.ram / 1024).toFixed(2).toString())
-  );
-  getChannel(guild, channelId.date)?.setName(data.date);
-  getChannel(guild, channelId.uptime)?.setName(
-    template.uptime
-      .replace("%d", data.rdp.uptime.days.toString())
-      .replace("%d", data.rdp.uptime.hours.toString())
-      .replace("%d", data.rdp.uptime.minutes.toString())
-  );
+interface CpuSnapshot {
+  idle: number;
+  total: number;
 }
 
-function getChannel(guild: Guild, channelId: string) {
-  return guild.channels.cache.get(channelId);
-}
+const lastChannelNames = new Map<string, string>();
+let prevCpu: CpuSnapshot = readCpuSnapshot();
 
-/**
- * Gets information about the current RDP session including CPU usage, RAM usage, and system uptime.
- *
- * @returns {Object} An object containing system resource information
- * @returns {number} .cpu - CPU usage as percentage
- * @returns {number} .ram - Physical RAM in use in MB
- * @returns {Object} .uptime - System uptime information
- * @returns {number} .uptime.days - Days system has been running
- * @returns {number} .uptime.hours - Hours system has been running (excluding days)
- * @returns {number} .uptime.minutes - Minutes system has been running (excluding hours and days)
- * @returns {number} .uptime.totalHours - Total hours system has been running
- */
-function getRDPInfo() {
-  try {
-    // Import the child_process module to execute PowerShell commands
-    const { execSync } = require("child_process");
-
-    // PowerShell command to get CPU usage percentage
-    const cpuCommand = `powershell "Get-Counter '\\Processor(_Total)\\% Processor Time' | Select-Object -ExpandProperty CounterSamples | Select-Object -ExpandProperty CookedValue"`;
-    const cpuUsage = parseFloat(execSync(cpuCommand).toString().trim());
-
-    // PowerShell command to get RAM usage in MB
-    const ramCommand = `powershell "(Get-Counter '\\Memory\\Committed Bytes').CounterSamples.CookedValue / 1MB"`;
-    const ramUsage = parseFloat(execSync(ramCommand).toString().trim());
-
-    // Simplified uptime commands - execute each separately
-    const bootTimeCommand = `powershell "[Management.ManagementDateTimeConverter]::ToDateTime((Get-WmiObject Win32_OperatingSystem).LastBootUpTime)"`;
-    const bootTimeStr = execSync(bootTimeCommand).toString().trim();
-    const bootTime = new Date(bootTimeStr);
-    const currentTime = new Date();
-
-    // Calculate time difference in milliseconds
-    const diffMs = currentTime.getTime() - bootTime.getTime();
-
-    // Convert to days, hours, minutes
-    const days = Math.floor(diffMs / (24 * 60 * 60 * 1000));
-    const hours = Math.floor(
-      (diffMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000)
-    );
-    const minutes = Math.floor((diffMs % (60 * 60 * 1000)) / (60 * 1000));
-    const totalHours = Math.round((diffMs / (60 * 60 * 1000)) * 100) / 100; // Round to 2 decimal places
-
-    const uptime = {
-      days: days,
-      hours: hours,
-      minutes: minutes,
-      totalHours: totalHours,
-    };
-
-    return {
-      cpu: cpuUsage,
-      ram: ramUsage,
-      uptime: uptime,
-    };
-  } catch (error) {
-    console.error("Error retrieving system information:", error);
-    // Return default values in case of error
-    return {
-      cpu: -1,
-      ram: -1,
-      uptime: {
-        days: -1,
-        hours: -1,
-        minutes: -1,
-        totalHours: -1,
-      },
-    };
+function readCpuSnapshot(): CpuSnapshot {
+  let idle = 0;
+  let total = 0;
+  for (const cpu of cpus()) {
+    idle += cpu.times.idle;
+    total +=
+      cpu.times.user +
+      cpu.times.nice +
+      cpu.times.sys +
+      cpu.times.idle +
+      cpu.times.irq;
   }
+  return { idle, total };
+}
+
+function getSystemMetrics() {
+  const current = readCpuSnapshot();
+  const totalDelta = current.total - prevCpu.total;
+  const idleDelta = current.idle - prevCpu.idle;
+  prevCpu = current;
+
+  const cpuPercent =
+    totalDelta > 0
+      ? Math.max(0, Math.min(100, (1 - idleDelta / totalDelta) * 100))
+      : 0;
+
+  const totalGb = totalmem() / 1024 ** 3;
+  const usedGb = (totalmem() - freemem()) / 1024 ** 3;
+
+  const upSecs = Math.floor(uptime());
+  const days = Math.floor(upSecs / 86_400);
+  const hours = Math.floor((upSecs % 86_400) / 3_600);
+  const minutes = Math.floor((upSecs % 3_600) / 60);
+
+  return {
+    cpuPercent,
+    usedGb,
+    totalGb,
+    uptime: { days, hours, minutes },
+  };
+}
+
+async function renameIfChanged(
+  guild: Guild,
+  channelId: string,
+  nextName: string,
+): Promise<void> {
+  if (lastChannelNames.get(channelId) === nextName) return;
+  const channel = guild.channels.cache.get(channelId);
+  if (!channel || !("setName" in channel)) return;
+
+  try {
+    await channel.setName(nextName);
+    lastChannelNames.set(channelId, nextName);
+  } catch (error) {
+    loggerBot(`Failed updating stat channel ${channelId}: ${error}`, true);
+  }
+}
+
+export async function serverStatistic(guild: Guild): Promise<void> {
+  const { channels, roles } = config.stats;
+  const sys = getSystemMetrics();
+
+  let buyers = 0;
+  let visitors = 0;
+  let bots = 0;
+  for (const member of guild.members.cache.values()) {
+    if (member.roles.cache.has(roles.buyer)) buyers++;
+    if (member.roles.cache.has(roles.visitor)) visitors++;
+    if (member.user.bot) bots++;
+  }
+
+  const now = new Date();
+  const dateLabel = `⟨ ${now.toLocaleTimeString("en-US", {
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit",
+  })} ⟩ • [ ${now.toLocaleDateString("en-GB")} ]`;
+
+  await Promise.all([
+    renameIfChanged(guild, channels.buyer, `✨ • ⟩ Buyer: ${buyers}`),
+    renameIfChanged(guild, channels.visitor, `👀 • ⟩ Visitor: ${visitors}`),
+    renameIfChanged(
+      guild,
+      channels.member,
+      `👤 • ⟩ Member: ${guild.memberCount}`,
+    ),
+    renameIfChanged(guild, channels.bot, `🤖 • ⟩ Bot: ${bots}`),
+    renameIfChanged(
+      guild,
+      channels.rdp,
+      `CPU: ${sys.cpuPercent.toFixed(0)}% | RAM: ${sys.usedGb.toFixed(2)}/${sys.totalGb.toFixed(1)}GB`,
+    ),
+    renameIfChanged(guild, channels.date, dateLabel),
+    renameIfChanged(
+      guild,
+      channels.uptime,
+      `⏱ • ⟩ Uptime: ${sys.uptime.days}:${sys.uptime.hours}:${sys.uptime.minutes}`,
+    ),
+  ]);
 }

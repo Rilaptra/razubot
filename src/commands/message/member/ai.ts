@@ -1,62 +1,70 @@
-import { MessageCommand } from "../../../utils/types";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import {
   ActionRowBuilder,
-  APIEmbed,
   ButtonBuilder,
   ButtonStyle,
   Colors,
   EmbedBuilder,
-  Message,
-  MessageComponentInteraction,
+  type Message,
+  type MessageComponentInteraction,
 } from "discord.js";
-import { animatedEmojiToUrl, getMedia, replyEmbed } from "../../../utils/Utils";
-import { readFileSync } from "fs";
 import { config } from "../../../config";
+import {
+  fetchMediaParts,
+  GeminiAI,
+  generateText,
+} from "../../../services/gemini";
+import type { MessageCommand } from "../../../utils/types";
+import {
+  animatedEmojiToUrl,
+  buildEmbed,
+  loggerBot,
+  replyEmbed,
+} from "../../../utils/Utils";
 
-const chunkText = (text: string, chunkSize: number): string[] => {
-  return text.match(/[\s\S]{1,4096}/g) || [];
+const chunkText = (text: string, maxLen = 4000): string[] => {
+  const chunks: string[] = [];
+  let remaining = text;
+  while (remaining.length > maxLen) {
+    let splitAt = remaining.lastIndexOf("\n", maxLen);
+    if (splitAt < maxLen * 0.5) splitAt = remaining.lastIndexOf(" ", maxLen);
+    if (splitAt <= 0) splitAt = maxLen;
+    chunks.push(remaining.slice(0, splitAt).trimEnd());
+    remaining = remaining.slice(splitAt).trimStart();
+  }
+  if (remaining.length > 0) chunks.push(remaining);
+  return chunks;
 };
 
 const generateEmbedPage = (
   chunks: string[],
   pageIndex: number,
   totalPages: number,
-  totalTokens: number | undefined
-): EmbedBuilder => {
-  const embed = new EmbedBuilder()
+  totalTokens: number | undefined,
+): EmbedBuilder =>
+  new EmbedBuilder()
     .setDescription(chunks[pageIndex])
     .setColor(Colors.Green)
     .setFooter({
-      text: `Gemini-2.0-Flash Exp ${
-        totalPages > 1 ? `(${pageIndex + 1}/${totalPages})` : ""
-      } ${totalTokens ? `| ${totalTokens} tokens` : ""}`,
-      iconURL:
-        "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
+      text: `${GeminiAI.model.chat}${totalPages > 1 ? ` (${pageIndex + 1}/${totalPages})` : ""}${totalTokens ? ` | ${totalTokens} tokens` : ""}`,
+      iconURL: GeminiAI.icon_url,
     });
-  return embed;
-};
 
 const sendPaginatedResponse = async (
   message: Message<true>,
   responseText: string,
   totalTokens: number | undefined,
-  processingReply: Message<true>
+  processingReply: Message<true>,
 ) => {
-  const chunks = chunkText(responseText, 4096);
+  const chunks = chunkText(responseText, 4000);
   if (chunks.length === 0) {
     return processingReply.edit({
       embeds: [
-        (await replyEmbed(processingReply, {
+        buildEmbed(processingReply, {
           title: "Error",
           description: "Respon AI kosong.",
           color: Colors.Yellow,
-          footer: {
-            text: "Gemini-2.0-Flash Exp",
-            icon_url: animatedEmojiToUrl(config.media.emojis.discord_loading),
-          },
-          onlyEmbed: true,
-        })) as APIEmbed,
+          footer: { text: GeminiAI.model.chat, icon_url: GeminiAI.icon_url },
+        }),
       ],
     });
   }
@@ -74,7 +82,7 @@ const sendPaginatedResponse = async (
       .setCustomId("next")
       .setStyle(ButtonStyle.Secondary)
       .setEmoji(config.media.emojis.arrow_kanan)
-      .setDisabled(totalPages <= 1)
+      .setDisabled(totalPages <= 1),
   );
 
   const embedMessage = await processingReply.edit({
@@ -117,92 +125,79 @@ const sendPaginatedResponse = async (
   }
 };
 
-export = {
+const command: MessageCommand = {
   name: "ai",
-  description: "tanya sama Gemini-2.0-Flash Exp",
+  description: "Tanya sama Gemini AI",
   usage: "ai <teks>",
-  async execute(message, args, client) {
-    if (args.length === 0)
+  async execute(message, args) {
+    if (args.length === 0) {
       return message.reply("Harap masukkan teks yang ingin dijawab!");
+    }
 
-    if (!process.env.GEMINI_API_KEY) return message.reply("API key not found!");
+    if (!Bun.env.GEMINI_API_KEY) return message.reply("API key not found!");
+
     const processingReply = (await replyEmbed(message, {
       title: "Memproses permintaan AI...",
       color: 0xffff00,
       thumbnail: {
         url: animatedEmojiToUrl(config.media.emojis.discord_loading),
       },
-      footer: {
-        text: "Gemini-2.0-Flash Exp",
-        icon_url:
-          "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
-      },
+      footer: { text: GeminiAI.model.chat, icon_url: GeminiAI.icon_url },
     })) as Message<true>;
 
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({
-      model: "gemini-2.0-flash-exp",
-      systemInstruction: readFileSync("./src/utils/instruction.md", "utf-8"),
-    });
-
     const prompt = args.join(" ");
-    const imageParts = await getMedia(message);
+    const mediaParts = await fetchMediaParts(message);
+
     try {
-      const result = await model.generateContent([prompt, ...imageParts]);
-      let responseText = result.response.text();
-      const totalTokens = result.response.usageMetadata?.totalTokenCount;
+      const { text: responseText, totalTokens } = await generateText(
+        prompt,
+        mediaParts,
+        { useDefaultInstruction: true },
+      );
 
       if (!responseText) {
-        if (processingReply) await processingReply.delete();
-        return replyEmbed(message, {
+        return replyEmbed(processingReply, {
           title: "Error",
           description: "Tidak menerima respon AI.",
           color: Colors.Yellow,
-          footer: {
-            text: "Gemini-2.0-Flash Exp",
-            icon_url: animatedEmojiToUrl(config.media.emojis.discord_loading),
-          },
+          footer: { text: GeminiAI.model.chat, icon_url: GeminiAI.icon_url },
           editReply: true,
         });
       }
 
-      if (responseText.length <= 4096) {
-        processingReply.edit({
+      if (responseText.length <= 4000) {
+        await processingReply.edit({
           embeds: [
-            (await replyEmbed(processingReply, {
+            buildEmbed(processingReply, {
               title: "",
               description: responseText,
               color: Colors.Green,
               footer: {
-                text: `Gemini-2.0-Flash Exp | ${totalTokens} tokens`,
-                icon_url:
-                  "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
+                text: `${GeminiAI.model.chat}${totalTokens ? ` | ${totalTokens} tokens` : ""}`,
+                icon_url: GeminiAI.icon_url,
               },
-              onlyEmbed: true,
-            })) as APIEmbed,
+            }),
           ],
         });
       } else {
-        sendPaginatedResponse(
+        await sendPaginatedResponse(
           message,
           responseText,
           totalTokens,
-          processingReply
+          processingReply,
         );
       }
-    } catch (error: any) {
-      console.error("Error during AI request:", error);
-      replyEmbed(processingReply, {
+    } catch (error) {
+      loggerBot(`Error during AI request: ${error}`, true);
+      await replyEmbed(processingReply, {
         title: "Error",
         description: "Terjadi kesalahan saat memproses permintaan AI.",
         color: 0xff0000,
-        footer: {
-          text: "Gemini-2.0-Flash Exp",
-          icon_url:
-            "https://registry.npmmirror.com/@lobehub/icons-static-png/latest/files/dark/gemini-color.png",
-        },
+        footer: { text: GeminiAI.model.chat, icon_url: GeminiAI.icon_url },
         editReply: true,
       });
     }
   },
-} as MessageCommand;
+};
+
+export default command;

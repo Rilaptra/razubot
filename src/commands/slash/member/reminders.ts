@@ -1,20 +1,19 @@
 import {
-  Message,
-  Colors,
-  SlashCommandBuilder,
   ApplicationIntegrationType,
+  Colors,
   InteractionContextType,
+  SlashCommandBuilder,
 } from "discord.js";
-import { MessageCommand, SlashCommand } from "../../../utils/types";
-import Reminder from "../../../database/models/Reminder";
+import { config } from "../../../config";
+import { ReminderRepo } from "../../../database/db";
+import type { SlashCommand } from "../../../utils/types";
 import {
   animatedEmojiToUrl,
   loggerBot,
   replyEmbed,
 } from "../../../utils/Utils";
-import { config } from "../../../config";
 
-export = {
+const command: SlashCommand = {
   data: new SlashCommandBuilder()
     .setIntegrationTypes([
       ApplicationIntegrationType.GuildInstall,
@@ -27,35 +26,32 @@ export = {
     ])
     .setName("reminders")
     .setDescription("Shows all your reminders"),
-  execute: async (interaction, client) => {
+  execute: async (interaction) => {
     try {
-      const reminders = await Reminder.find({ user: interaction.user.id });
+      const reminders = ReminderRepo.findByUser(interaction.user.id);
 
-      if (reminders.length === 0)
-        return await replyEmbed(interaction, {
+      if (reminders.length === 0) {
+        return replyEmbed(interaction, {
           title: "No reminders found",
           description: "You have no reminders set.",
           type: "error",
           footer: "user",
+          ephemeral: true,
         });
+      }
 
-      return await replyEmbed(interaction, {
+      return replyEmbed(interaction, {
         title: "Your reminders",
         type: "success",
-        fields: reminders.map((reminder) => ({
+        fields: reminders.slice(0, 25).map((reminder) => ({
           name: reminder.task || "No task provided",
-          value: `- Date: ${new Date(
-            parseInt(reminder.date)
-          ).toLocaleString()}\n- Time: <t:${Math.floor(
-            parseInt(reminder.date) / 1000
-          )}:R>`,
+          value: `- Date: ${new Date(reminder.due_at).toLocaleString()}\n- Time: <t:${Math.floor(reminder.due_at / 1000)}:R>`,
           inline: true,
         })),
         color: Colors.Green,
-        thumbnail: {
-          url: animatedEmojiToUrl(config.media.emojis.bell),
-        },
+        thumbnail: { url: animatedEmojiToUrl(config.media.emojis.bell) },
         footer: "user",
+        ephemeral: true,
       });
     } catch (error) {
       loggerBot(`Error fetching reminders: ${error}`, true);
@@ -64,7 +60,10 @@ export = {
         type: "error",
         description: "An error occurred while fetching your reminders.",
         footer: "user",
+        ephemeral: true,
       });
     }
   },
-} as SlashCommand;
+};
+
+export default command;

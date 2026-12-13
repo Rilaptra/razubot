@@ -1,15 +1,21 @@
-import * as path from "path";
-import * as fs from "fs";
-import { CustomClient } from "../utils/types";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import type { CustomClient } from "../utils/types";
 
-export function loadEvents(client: CustomClient) {
-  const eventsPath = path.join(__dirname, "../events");
-  const eventFiles = fs
-    .readdirSync(eventsPath)
-    .filter((file) => file.endsWith(".ts"));
-
-  for (const file of eventFiles) {
-    const event = require(`../events/${file}`).default;
-    event(client);
+export async function loadEvents(client: CustomClient): Promise<void> {
+  const eventsPath = resolve(import.meta.dir, "../events");
+  const glob = new Bun.Glob("*.{ts,js}");
+  const files: string[] = [];
+  for await (const file of glob.scan({ cwd: eventsPath })) {
+    files.push(file);
   }
+
+  await Promise.all(
+    files.map(async (file) => {
+      const mod = await import(pathToFileURL(resolve(eventsPath, file)).href);
+      if (typeof mod.default === "function") {
+        mod.default(client);
+      }
+    }),
+  );
 }

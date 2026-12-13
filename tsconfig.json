@@ -1,18 +1,17 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "CommonJS",
-    "moduleResolution": "node",
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "types": ["bun"],
     "resolveJsonModule": true,
     "strict": true,
     "noImplicitAny": true,
-    "declaration": false,
-    "skipLibCheck": true,
     "strictNullChecks": true,
-    "outDir": "dist",
-    "esModuleInterop": true,
-    "rootDir": "./src"
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "src/public"]
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
 }
